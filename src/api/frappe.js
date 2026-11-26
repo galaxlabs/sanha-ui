@@ -198,6 +198,17 @@ async function request(method, url, data = null, { cache: useCache = true, signa
 }
 
 /* ── Auth ── */
+// Asks Frappe to email a password reset link. Frappe gives the same answer whether or not the user exists.
+export async function requestPasswordReset(user) {
+  const body = new URLSearchParams({ user });
+  await fetch(BASE + '/api/method/frappe.core.doctype.user.user.reset_password', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+    credentials: 'include',
+    body: body.toString(),
+  });
+}
+
 export async function login(usr, pwd) {
   stopLiveData({ broadcast: true });
   clearCache();

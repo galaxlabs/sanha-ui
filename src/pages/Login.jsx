@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { getPortalLogoUrl, getPortalUrl, isPortalOrigin } from '../api/frappe';
+import { getPortalLogoUrl, getPortalUrl, isPortalOrigin, requestPasswordReset } from '../api/frappe';
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,6 +14,25 @@ export default function Login() {
   const [showPwd, setShowPwd] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  // Always shows the same message, so the page does not reveal which emails have accounts.
+  const handleForgot = async e => {
+    e.preventDefault();
+    setForgotBusy(true);
+    setNotice('');
+    try {
+      await requestPasswordReset(forgotEmail.trim());
+    } catch (_) {
+      // ignored on purpose; the message below is the same in every case
+    } finally {
+      setForgotBusy(false);
+      setNotice('اگر یہ ای میل رجسٹر ہے تو پاس ورڈ ری سیٹ کا لنک بھیج دیا گیا ہے۔ ای میل چیک کریں۔');
+    }
+  };
   const [logoUrl, setLogoUrl] = useState(() => getPortalLogoUrl());
 
   const handleSubmit = async e => {
@@ -118,6 +137,33 @@ export default function Login() {
                 : 'Sign In'}
             </button>
           </form>
+
+          <div style={{ marginTop: 14, textAlign: 'center' }}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setShowForgot(v => !v); setNotice(''); }}>
+              {showForgot ? 'واپس لاگ ان' : 'پاس ورڈ بھول گئے؟'}
+            </button>
+          </div>
+
+          {showForgot && (
+            <form onSubmit={handleForgot} style={{ marginTop: 10 }}>
+              <div className="form-group">
+                <label className="form-label">اپنا ای میل درج کریں <span className="required">*</span></label>
+                <input
+                  className="form-control"
+                  type="email"
+                  required
+                  placeholder="your@email.com"
+                  value={forgotEmail}
+                  onChange={e => setForgotEmail(e.target.value)}
+                  autoComplete="email"
+                />
+              </div>
+              <button type="submit" className="btn btn-primary w-full" disabled={forgotBusy} style={{ justifyContent: 'center', padding: '11px' }}>
+                {forgotBusy ? 'بھیجا جا رہا ہے…' : 'ری سیٹ لنک بھیجیں'}
+              </button>
+              {notice && <p role="status" style={{ marginTop: 10, fontSize: '0.85rem', textAlign: 'center' }}>{notice}</p>}
+            </form>
+          )}
         </div>
 
         <p className="login-footnote">
