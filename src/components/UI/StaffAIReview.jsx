@@ -40,6 +40,7 @@ export default function StaffAIReview({ query }) {
   const textDir = language === 'ur' ? 'rtl' : 'ltr';
   const [refresh, setRefresh] = useState(0);
   const [regenerating, setRegenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [related, setRelated] = useState(null);
   const [relatedBusy, setRelatedBusy] = useState(false);
 
@@ -120,6 +121,28 @@ export default function StaffAIReview({ query }) {
     const clause = review?.clauses?.find(item => item.id === id);
     return <span key={id} title={clause?.text || ''} style={{ marginRight: 8 }}>{id}</span>;
   }
+  // Copies the whole review as plain text, including every question and its details.
+  async function copyReview() {
+    if (!review) return;
+    const NEWLINE = String.fromCharCode(10);
+    const lines = [];
+    const add = (title, items) => { if (items.length) { lines.push(title); items.forEach(item => lines.push('• ' + item)); lines.push(''); } };
+    const refs = item => (item.sources?.length ? ` [${item.sources.join(', ')}]` : '');
+    add('دستاویزات سے حاصل شدہ معلومات', (review.document_facts || []).map(item => item.text + refs(item)));
+    add('خلاصہ', (review.summaries || []).map(item => item.text + refs(item)));
+    add('کردار کے نکات', Object.entries(review.department_notes || {}).map(([key, item]) => `${NOTE_LABELS[key] || key}: ${item.text}${refs(item)}`));
+    add('جائزہ', Object.entries(ASSESSMENT_LABELS).filter(([key]) => review.assessment?.[key]).map(([key, label]) => `${typeof label === 'string' ? label : key}: ${review.assessment[key].text}${refs(review.assessment[key])}`));
+    add('سپلائر / مینوفیکچرر سے سوالات', (review.follow_up_questions || []).map(item => [item.text + refs(item), item.reason && `وجہ: ${item.reason}`, item.purpose && `مقصد: ${item.purpose}`, item.background && `پس منظر: ${item.background}`, item.other_uses && `دیگر استعمال: ${item.other_uses}`].filter(Boolean).join(NEWLINE + '   ')));
+    add('اہم نکات', (review.findings || []).map(item => item.text + refs(item)));
+    try {
+      await navigator.clipboard.writeText(`${snapshot?.query || ''} · ${snapshot?.current_material || ''}${NEWLINE}${NEWLINE}${lines.join(NEWLINE)}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError('جائزہ نقل نہیں ہو سکا۔');
+    }
+  }
+
   // Asks the server to build a new AI review for this Query (saved reviews are reused otherwise).
   async function regenerate() {
     setRegenerating(true); setError('');
@@ -128,7 +151,7 @@ export default function StaffAIReview({ query }) {
     finally { setRegenerating(false); }
   }
 
-  return <section className="card" dir={rtl ? 'rtl' : 'ltr'} style={{ marginBottom: 18 }}><div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><Bot size={22} /><h3 style={{ margin: 0, flex: 1 }}>AI Query Analysis</h3><div role="group" aria-label="Response language" style={{ display: 'inline-flex', border: '1px solid var(--border-input)', borderRadius: 999, padding: 3 }}>{[['ur', 'اردو'], ['en', 'English']].map(([code, label]) => <button key={code} type="button" onClick={() => setLanguage(code)} aria-pressed={language === code} className="btn btn-sm" style={{ borderRadius: 999, background: language === code ? '#2c9f98' : 'transparent', color: language === code ? '#fff' : 'var(--text-secondary)', border: 'none', height: 30 }}>{label}</button>)}</div><button type="button" className="btn btn-primary btn-sm" disabled={regenerating} onClick={regenerate}><RefreshCw size={14} /> {regenerating ? 'AI جائزہ بن رہا ہے…' : 'AI جائزہ دوبارہ بنائیں'}</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setRefresh(value => value + 1)}>Check status</button></div>
+  return <section className="card" dir={rtl ? 'rtl' : 'ltr'} style={{ marginBottom: 18 }}><div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}><Bot size={22} /><h3 style={{ margin: 0, flex: 1 }}>AI Query Analysis</h3><div role="group" aria-label="Response language" style={{ display: 'inline-flex', border: '1px solid var(--border-input)', borderRadius: 999, padding: 3 }}>{[['ur', 'اردو'], ['en', 'English']].map(([code, label]) => <button key={code} type="button" onClick={() => setLanguage(code)} aria-pressed={language === code} className="btn btn-sm" style={{ borderRadius: 999, background: language === code ? '#2c9f98' : 'transparent', color: language === code ? '#fff' : 'var(--text-secondary)', border: 'none', height: 30 }}>{label}</button>)}</div><button type="button" className="btn btn-outline btn-sm" disabled={!review} onClick={copyReview}>{copied ? 'نقل ہو گیا' : 'جائزہ نقل کریں'}</button><button type="button" className="btn btn-primary btn-sm" disabled={regenerating} onClick={regenerate}><RefreshCw size={14} /> {regenerating ? 'AI جائزہ بن رہا ہے…' : 'AI جائزہ دوبارہ بنائیں'}</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setRefresh(value => value + 1)}>Check status</button></div>
     <p className="text-sm text-gray">Current Query documents, decided database references, public chemistry from PubChem, and approved knowledge sources (with their badge). No historical document files are read. Final decisions remain with staff.</p>
     <section><h4><Bilingual text={"پہلے سے فیصلہ شدہ database references"} /></h4><button type="button" className="btn btn-ghost btn-sm" disabled={relatedBusy} onClick={loadRelated}>{relatedBusy ? 'Loading decisions…' : 'Refresh decided references'}</button>
       {related && <><p>{related.total} related final decisions; Draft and pending records excluded. Historical files are not read.</p>
