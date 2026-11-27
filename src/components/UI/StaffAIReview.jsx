@@ -99,6 +99,8 @@ export default function StaffAIReview({ query }) {
   const rtl = language === 'ur';
   const department = hasRole('SB User') ? 'SBM' : hasRole('Evaluation') ? 'Evaluation' : hasRole('Certificate Manager') ? 'CM' : null;
   const note = review?.department_notes?.[department];
+  const NOTE_LABELS = { Evaluation: 'ایویلیوایشن کے لیے سائنسی نکات', SBM: 'شریعہ بورڈ کے لیے نکات (حتمی فیصلہ بورڈ کا)', CM: 'سرٹیفکیٹ منیجر کے لیے نکات' };
+  const notesToShow = department ? (note ? [[department, note]] : []) : Object.entries(review?.department_notes || {});
   function reference(id) {
     const source = review?.sources?.find(item => item.id === id);
     if (source) return <a key={id} href={`${FRAPPE_URL}${source.url}${source.page ? `#page=${source.page}` : ''}`} target="_blank" rel="noreferrer" style={{ marginRight: 8 }}>{id} · {source.locator || (source.page ? `p.${source.page}` : 'document section')}</a>;
@@ -141,7 +143,8 @@ export default function StaffAIReview({ query }) {
     {snapshot && !snapshot.auto_enabled && snapshot.status !== 'complete' && <p>Automatic summaries are disabled in Agent Policy.</p>}
     {['queued', 'working'].includes(snapshot?.status) && <p role="status">Preparing a concise summary in the background… You can continue working.</p>}
     {['unavailable', 'failed'].includes(snapshot?.status) && <div role="status"><p>{snapshot.error || 'No valid cited summary is available. Check connection, budget and readable attachments.'}</p><button type="button" className="btn btn-outline btn-sm" onClick={retry}>Retry after correcting the issue</button></div>}
-    {summary && <article><p dir={textDir} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}><Highlight text={summary.text} /></p><small>{summary.sources.map(reference)}</small>{note && <div><strong>{department} consideration</strong><p dir={textDir}>{note.text}</p><small>{note.sources.map(reference)}</small></div>}<p className="text-sm text-gray">Saved {review.reviewed_at}{review.provider_used ? ` · ${review.provider_used.provider} / ${review.provider_used.model}${review.provider_used.cache_hit ? ' · model response reused' : ''}` : ''}</p></article>}
+    {!!review?.document_facts?.length && <article><h4>دستاویزات سے حاصل شدہ معلومات</h4><ul dir={textDir}>{review.document_facts.map((item, index) => <li key={index} style={{ marginBottom: 6 }}><Highlight text={item.text} /> <small>{item.sources.map(reference)}</small></li>)}</ul></article>}
+    {summary && <article><p dir={textDir} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}><Highlight text={summary.text} /></p><small>{summary.sources.map(reference)}</small>{notesToShow.map(([key, item]) => <div key={key} style={{ marginTop: 10 }}><strong>{NOTE_LABELS[key] || key}</strong><p dir={textDir}><Highlight text={item.text} /></p><small>{(item.sources || []).map(reference)}</small></div>)}<p className="text-sm text-gray">Saved {review.reviewed_at}{review.provider_used ? ` · ${review.provider_used.provider} / ${review.provider_used.model}${review.provider_used.cache_hit ? ' · model response reused' : ''}` : ''}</p></article>}
     {review && !review.sources?.length && <p role="status">No document text was readable. General guidance and database/public references do not establish this product's actual composition or process.</p>}
     {review?.assessment && Object.entries(ASSESSMENT_LABELS).map(([key, label]) => review.assessment[key] ? <article key={key}><h4>{label}</h4><p dir={textDir} style={{ whiteSpace: 'pre-wrap', lineHeight: 1.8 }}><Highlight text={review.assessment[key].text} /></p><small>{review.assessment[key].sources.map(reference)}</small></article> : null)}
     {(() => {
@@ -165,7 +168,7 @@ export default function StaffAIReview({ query }) {
         seen.push(set);
         return !repeatsSection && !repeatsEarlier;
       });
-      return questions.length > 0 && <article><h4><Bilingual text={"Supplier / Manufacturer سے اگلے سوالات"} /></h4><ol dir={textDir}>{questions.map((item, index) => <li dir={textDir} key={index} style={{ marginBottom: 10 }}>{item.text} <small>{item.sources.map(reference)}</small>{item.reason && <div style={{ marginTop: 4, color: 'var(--text-secondary)', fontSize: '0.85rem' }}><strong>وجہ: </strong>{item.reason}</div>}</li>)}</ol></article>;
+      return questions.length > 0 && <article><h4><Bilingual text={"Supplier / Manufacturer سے اگلے سوالات"} /></h4><ol dir={textDir}>{questions.map((item, index) => <li dir={textDir} key={index} style={{ marginBottom: 10 }}>{item.text} <small>{item.sources.map(reference)}</small>{[['reason', 'وجہ'], ['purpose', 'مقصد'], ['background', 'پس منظر'], ['other_uses', 'دیگر استعمال']].map(([key, label]) => item[key] ? <div key={key} style={{ marginTop: 4, color: 'var(--text-secondary)', fontSize: '0.85rem' }}><strong>{label}: </strong>{item[key]}</div> : null)}</li>)}</ol></article>;
     })()}
     {!!review?.document_observations?.length && <details><summary>Document gaps — information for staff, not a submission block</summary>{review.document_observations.map((item, index) => <p key={index} dir={textDir}>{item.document}: <Highlight text={item.message} /> {(item.sources || []).map(reference)}</p>)}</details>}
     {!!review?.findings?.length && <div><h4>Important findings</h4>{review.findings.map((item, index) => <p key={index} dir={textDir}><Highlight text={item.text} /> <small>{item.sources.map(reference)}</small></p>)}</div>}
