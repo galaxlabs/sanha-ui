@@ -17,6 +17,8 @@ import { isFinalDecision, materialFieldStyle } from '../utils/materialEvidence';
 import SelectField from '../components/UI/SelectField';
 import DraftMessage from '../components/UI/DraftMessage';
 import TeamComments from '../components/UI/TeamComments';
+import PrecheckDialog from '../components/UI/PrecheckDialog';
+import QueryAssistant from '../components/UI/QueryAssistant';
 
 const editableSignature = doc => JSON.stringify({ fields: ['raw_material', 'query_types', 'supplier', 'supplier_contact', 'manufacturer', 'manufacturer_contact', 'client_name'].map(field => doc[field] || ''), documents: (doc.documents || []).map(row => [row.name || '', row.documents || '', row.issue_date || '', row.expiry_date || '', row.attachment || '']) });
 const childStamp = doc => `${(doc.documents || []).length}:${(doc.documents || []).map(row => String(row.modified || '')).sort().at(-1) || ''}`;
@@ -296,6 +298,28 @@ export default function QueryForm() {
     await saveQuery(true);
   };
 
+  // Client pre-submit check: { name, action, findings } while the dialog is open.
+  const [precheck, setPrecheck] = useState(null);
+  const [precheckBusy, setPrecheckBusy] = useState(false);
+
+  const submitAnyway = async () => {
+    if (!precheck) return;
+    setPrecheckBusy(true);
+    try {
+      await frappe.applyWorkflow('Query', precheck.name, precheck.action);
+      await frappe.recordPrecheckAdvice(precheck.name).catch(() => {});
+      success('Query submitted. SANHA will review the notes.');
+      const updated = await frappe.getDoc('Query', precheck.name);
+      setDoc(updated);
+      savedSignature.current = editableSignature(updated); savedChildren.current = childStamp(updated); setRemoteChanged(false);
+      setPrecheck(null);
+    } catch (ex) {
+      showError(ex.message || 'Submission failed.');
+    } finally {
+      setPrecheckBusy(false);
+    }
+  };
+
   const saveQuery = async (submitAfter) => {
     // Drafts intentionally allow incomplete data; required fields apply on submission.
     if ((doc.workflow_state !== 'Draft' || submitAfter) && !validate(true)) return;
@@ -326,7 +350,16 @@ export default function QueryForm() {
       } else {
         saved = await frappe.updateDoc('Query', name, payload);
       }
-      if (submitAfter) {
+      if (submitAfter && isClient) {
+        const result = await frappe.precheckQuery(saved.name).catch(() => ({ findings: [] }));
+        if (result.findings?.length) {
+          setPrecheck({ name: saved.name, action: 'Submit', findings: result.findings });
+          success('Query saved. Please review the notes before submitting.');
+        } else {
+          await frappe.applyWorkflow('Query', saved.name, 'Submit');
+          success('Query saved and submitted.');
+        }
+      } else if (submitAfter) {
         await frappe.applyWorkflow('Query', saved.name, 'Submit');
         success('Query saved and submitted.');
       } else {
@@ -415,6 +448,13 @@ export default function QueryForm() {
         return;
       }
     }
+    if (isClient && (movingFromDraft || doc.workflow_state === 'Returned')) {
+      const result = await frappe.precheckQuery(doc.name).catch(() => ({ findings: [] }));
+      if (result.findings?.length) {
+        setPrecheck({ name: doc.name, action, findings: result.findings });
+        return;
+      }
+    }
     setWfLoading(true);
     try {
       await frappe.applyWorkflow('Query', doc.name, action);
@@ -491,6 +531,8 @@ export default function QueryForm() {
         );
       })()}
       {!isNew && doc.name && !isClient && <TeamComments query={doc.name} />}
+      {!isNew && doc.name && (isAdmin() || hasRole('Evaluation') || hasRole('SB User')) && <QueryAssistant query={doc.name} />}
+      {precheck && <PrecheckDialog findings={precheck.findings} busy={precheckBusy} onClose={() => setPrecheck(null)} onSubmitAnyway={submitAnyway} />}
       {!isNew && doc.name && doc.workflow_state !== 'Draft' && (isAdmin() || hasRole('Evaluation') || hasRole('SB User') || hasRole('Certificate Manager')) && <StaffAIReview key={`${doc.name}:${doc.modified}`} query={doc.name} />}
       {/* Recovered draft banner */}
       {recoveredDraft && (

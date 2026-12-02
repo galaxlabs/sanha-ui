@@ -68,6 +68,29 @@ export async function getInactiveClients() {
   return res.message;
 }
 
+// Client pre-submit check: findings and supplier email drafts. Changes nothing.
+export async function precheckQuery(query) {
+  const res = await request('GET', `/api/method/sanha.api.client_precheck.check?query=${encodeURIComponent(query)}`, null, { cache: false });
+  return res.message;
+}
+
+// Client submitted despite findings: the server records them for SANHA staff.
+export async function recordPrecheckAdvice(query) {
+  const res = await request('POST', '/api/method/sanha.api.client_precheck.record_advice', { query }, { cache: false });
+  return res.message;
+}
+
+// In-Query staff assistant (Evaluation, Shariah Board, Admin).
+export async function askQueryAssistant(query, message) {
+  const res = await request('POST', '/api/method/sanha.api.query_assistant.ask', { query, message }, { cache: false });
+  return res.message;
+}
+
+export async function getQueryAssistantHistory(query) {
+  const res = await request('GET', `/api/method/sanha.api.query_assistant.history?query=${encodeURIComponent(query)}`, null, { cache: false });
+  return res.message;
+}
+
 export async function getUnreadSummary() {
   return messageApi('unread_summary');
 }
