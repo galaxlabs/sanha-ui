@@ -62,6 +62,12 @@ export async function getEmailLog({ status = '', search = '' } = {}) {
   return res.message;
 }
 
+// One sent email as it went out (administrators only). Reset keys and tokens are hidden by the server.
+export async function getEmailMessage(name) {
+  const res = await request('GET', `/api/method/sanha.api.admin_insights.email_message?name=${encodeURIComponent(name)}`, null, { cache: false });
+  return res.message;
+}
+
 // How long each client has gone without submitting a Query (staff only).
 export async function getInactiveClients() {
   const res = await request('GET', '/api/method/sanha.api.admin_insights.inactive_clients', null, { cache: false });

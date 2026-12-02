@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
-import { getEmailLog } from '../api/frappe';
+import { getEmailLog, getEmailMessage } from '../api/frappe';
+import Modal from '../components/UI/Modal';
 
 const STATUS_COLORS = { Sent: '#15803d', 'Not Sent': '#b45309', Sending: '#2563eb', Error: '#c53030', Expired: '#6b7280', 'Partially Sent': '#b45309' };
 const STATUS_LABELS = { Sent: 'گئی', 'Not Sent': 'ابھی نہیں گئی', Sending: 'جا رہی ہے', Error: 'خرابی', Expired: 'ختم', 'Partially Sent': 'کچھ کو گئی' };
@@ -13,6 +14,14 @@ export default function EmailLog() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [opened, setOpened] = useState(null); // the email being read
+  const [openError, setOpenError] = useState('');
+
+  const openEmail = name => {
+    setOpened({ name, loading: true });
+    setOpenError('');
+    getEmailMessage(name).then(mail => setOpened(mail)).catch(e => { setOpened(null); setOpenError(e.message); });
+  };
 
   const load = () => {
     setLoading(true);
@@ -46,6 +55,20 @@ export default function EmailLog() {
 
     <p className="text-sm text-gray">{Object.entries(data.counts || {}).map(([key, count]) => `${STATUS_LABELS[key] || key}: ${count}`).join(' · ') || '—'}</p>
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
+    {openError && <p role="alert" style={{ color: '#c53030' }}>{openError}</p>}
+    {opened && <Modal onClose={() => setOpened(null)}>
+      <div style={{ width: 'min(900px, 92vw)' }}>
+        {opened.loading ? <p className="text-sm text-gray">ای میل کھل رہی ہے…</p> : <>
+          <h3 dir="auto" style={{ marginTop: 0 }}>{opened.subject || '—'}</h3>
+          <p className="text-sm text-gray" dir="ltr" style={{ margin: '0 0 4px' }}>From: {opened.sender} · To: {(opened.recipients || []).join(', ')} · {String(opened.created).slice(0, 16)} · {opened.status}</p>
+          <p className="text-sm text-gray" style={{ marginTop: 0 }}>ری سیٹ لنک اور خفیہ ٹوکن چھپا دیے گئے ہیں۔</p>
+          {opened.body_removed && <p className="text-sm">اس ای میل کا متن بھیجنے کے بعد سرور سے ہٹا دیا گیا تھا۔</p>}
+          {opened.html ? <iframe title="Email body" sandbox="" srcDoc={opened.html} style={{ width: '100%', height: '60vh', border: '1px solid var(--border-color, #e5e7eb)', background: '#fff' }} />
+            : opened.text ? <pre style={{ whiteSpace: 'pre-wrap', maxHeight: '60vh', overflow: 'auto' }}>{opened.text}</pre> : null}
+          <div style={{ textAlign: 'end', marginTop: 10 }}><button type="button" className="btn btn-outline btn-sm" onClick={() => setOpened(null)}>بند کریں</button></div>
+        </>}
+      </div>
+    </Modal>}
 
     {loading ? <p className="text-sm text-gray">لوڈ ہو رہا ہے…</p> : <div className="table-wrap">
       <table>
@@ -54,7 +77,7 @@ export default function EmailLog() {
           {data.rows.map(row => <tr key={row.name}>
             <td dir="ltr">{String(row.created).slice(0, 16)}</td>
             <td dir="ltr">{row.recipients.map(r => r.recipient).join(', ') || '—'}</td>
-            <td dir="auto">{row.subject || '—'}</td>
+            <td dir="auto"><button type="button" className="btn btn-ghost btn-sm" style={{ textAlign: 'start' }} onClick={() => openEmail(row.name)}>{row.subject || '—'}</button></td>
             <td><span style={{ color: STATUS_COLORS[row.status] || 'inherit', fontWeight: 600 }}>{STATUS_LABELS[row.status] || row.status}</span></td>
             <td>{row.reference_doctype === 'Query' && row.reference_name ? <Link to={`/queries/${encodeURIComponent(row.reference_name)}`}>{row.reference_name}</Link> : (row.reference_name || '—')}</td>
             <td dir="ltr" style={{ color: '#c53030', fontSize: '0.8rem' }}>{row.error || row.recipients.map(r => r.error).filter(Boolean).join('; ') || ''}</td>
