@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle, XCircle, Save, RefreshCw } from 'lucide-react';
+import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory } from '../api/frappe';
+
+const STATUS_LABELS = { Draft: 'مسودہ', Approved: 'منظور شدہ', Rejected: 'مسترد' };
+const STATUS_COLORS = { Draft: '#b45309', Approved: '#15803d', Rejected: '#6b7280' };
+
+/* Material memory: what SANHA learned from its own decisions. The AI uses an entry only after an admin approves it. */
+export default function MaterialMemory() {
+  const [rows, setRows] = useState([]);
+  const [status, setStatus] = useState('Draft');
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [queryName, setQueryName] = useState('');
+
+  const load = () => listMaterialMemory({ status, search }).then(setRows).catch(e => setError(e.message));
+  useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function save(nextStatus) {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const { name, summary, halal_points, material_type, notes } = editing;
+      await saveMaterialMemory(name, { summary, halal_points, material_type, notes, status: nextStatus });
+      setMessage(nextStatus === 'Approved' ? 'منظور ہو گیا۔ اب AI اسے استعمال کرے گا۔' : nextStatus === 'Rejected' ? 'مسترد کر دیا گیا۔' : 'محفوظ ہو گیا۔');
+      setEditing(null);
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generate(event) {
+    event.preventDefault();
+    if (!queryName.trim()) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await generateMaterialMemory(queryName.trim());
+      setMessage(result.status === 'drafted' ? 'مسودہ بن گیا۔' : result.status === 'already_included' ? 'یہ Query پہلے سے اس مسودے میں شامل ہے۔' : 'اس Query کا حتمی فیصلہ نہیں ہوا، یا مادے کا نام خالی ہے۔');
+      setStatus('Draft');
+      load();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const set = (key, value) => setEditing(current => ({ ...current, [key]: value }));
+
+  return <div className="page-body">
+    <div className="page-header">
+      <h1 style={{ margin: 0 }}>مادہ یادداشت</h1>
+      <p className="text-sm text-gray" style={{ margin: 0 }}>SANHA کے اپنے فیصلوں اور ٹیم تبصروں سے سیکھی گئی معلومات۔ ہر حتمی فیصلے پر AI ایک مسودہ بناتا ہے؛ AI اسے صرف ایڈمن کی منظوری کے بعد استعمال کرتا ہے۔</p>
+    </div>
+
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '12px 0', alignItems: 'center' }}>
+      {['Draft', 'Approved', 'Rejected', ''].map(value => <button key={value || 'all'} type="button" className={`btn btn-sm ${status === value ? 'btn-primary' : 'btn-outline'}`} onClick={() => setStatus(value)}>{value ? STATUS_LABELS[value] : 'سب'}</button>)}
+      <form onSubmit={e => { e.preventDefault(); load(); }} style={{ display: 'flex', gap: 8, flex: '1 1 220px' }}>
+        <input className="form-control" value={search} onChange={e => setSearch(e.target.value)} placeholder="مادہ تلاش کریں" />
+        <button type="submit" className="btn btn-outline btn-sm"><RefreshCw size={14} /></button>
+      </form>
+      <form onSubmit={generate} style={{ display: 'flex', gap: 8, flex: '1 1 260px' }}>
+        <input className="form-control" dir="ltr" value={queryName} onChange={e => setQueryName(e.target.value)} placeholder="Query-0000013503" />
+        <button type="submit" className="btn btn-outline btn-sm" disabled={busy}>پرانے فیصلے سے مسودہ</button>
+      </form>
+    </div>
+
+    {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
+    {message && <p role="status" style={{ color: 'var(--brand-700)' }}>{message}</p>}
+
+    {editing && <div className="card" style={{ margin: '12px 0' }}>
+      <h3 style={{ marginTop: 0 }}>{editing.material}</h3>
+      <p className="text-sm text-gray" style={{ marginTop: 0 }}>سیکھا گیا: {(editing.source_queries || '').split(',').filter(Boolean).map(name => <Link key={name} to={`/queries/${encodeURIComponent(name)}`} style={{ marginInlineEnd: 8 }}>{name}</Link>)}</p>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">قسم یا گریڈ</span><input className="form-control" value={editing.material_type || ''} onChange={e => set('material_type', e.target.value)} /></label>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">خلاصہ</span><textarea className="form-control" dir="rtl" rows={6} value={editing.summary || ''} onChange={e => set('summary', e.target.value)} /></label>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">حلال کے لحاظ سے اہم نکات</span><textarea className="form-control" dir="rtl" rows={5} value={editing.halal_points || ''} onChange={e => set('halal_points', e.target.value)} /></label>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">ایڈمن نوٹ</span><textarea className="form-control" dir="auto" rows={2} value={editing.notes || ''} onChange={e => set('notes', e.target.value)} /></label>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => save('Approved')}><CheckCircle size={14} /> منظور کریں</button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => save(editing.status)}><Save size={14} /> صرف محفوظ کریں</button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => save('Rejected')}><XCircle size={14} /> مسترد کریں</button>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>بند کریں</button>
+      </div>
+    </div>}
+
+    <div className="table-wrap">
+      <table>
+        <thead><tr><th>مادہ</th><th>قسم</th><th>حالت</th><th>خلاصہ</th><th>کتنی Queries</th><th>تاریخ</th></tr></thead>
+        <tbody>
+          {rows.map(row => <tr key={row.name}>
+            <td><button type="button" className="btn btn-ghost btn-sm" style={{ textAlign: 'start' }} onClick={() => { setEditing({ ...row }); setMessage(''); }}>{row.material}</button></td>
+            <td dir="ltr">{row.material_type || '—'}</td>
+            <td style={{ color: STATUS_COLORS[row.status], fontWeight: 600 }}>{STATUS_LABELS[row.status] || row.status}</td>
+            <td dir="rtl" style={{ maxWidth: 420 }}>{(row.summary || '').slice(0, 140)}{(row.summary || '').length > 140 ? '…' : ''}</td>
+            <td>{(row.source_queries || '').split(',').filter(Boolean).length}</td>
+            <td dir="ltr">{String(row.approved_on || row.generated_on || row.modified || '').slice(0, 10)}</td>
+          </tr>)}
+          {rows.length === 0 && <tr><td colSpan={6} className="text-sm text-gray">کوئی اندراج نہیں۔ کسی Query کا حتمی فیصلہ ہونے پر مسودہ خود بنے گا۔</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  </div>;
+}

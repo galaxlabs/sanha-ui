@@ -68,6 +68,25 @@ export async function getEmailMessage(name) {
   return res.message;
 }
 
+// Material memory (administrators): list, edit, approve or reject, and draft from one decided Query.
+export async function listMaterialMemory({ status = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+  const res = await request('GET', `/api/method/sanha.api.material_memory.admin_list?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+export async function saveMaterialMemory(name, values) {
+  const res = await request('POST', '/api/method/sanha.api.material_memory.admin_save', { name, ...values }, { cache: false });
+  return res.message;
+}
+
+export async function generateMaterialMemory(query) {
+  const res = await request('POST', '/api/method/sanha.api.material_memory.admin_generate', { query }, { cache: false });
+  return res.message;
+}
+
 // How long each client has gone without submitting a Query (staff only).
 export async function getInactiveClients() {
   const res = await request('GET', '/api/method/sanha.api.admin_insights.inactive_clients', null, { cache: false });

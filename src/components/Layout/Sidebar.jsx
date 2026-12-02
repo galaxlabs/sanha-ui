@@ -117,6 +117,7 @@ export default function Sidebar({ collapsed, onClose }) {
     { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
     { label: 'ای میل لاگ', icon: MessageSquare, to: '/email-log' },
+    { label: 'مادہ یادداشت', icon: BookOpen, to: '/material-memory' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
   // Unread message count for the Messages link. Polled every 5 seconds; calling the endpoint also marks messages as delivered.
