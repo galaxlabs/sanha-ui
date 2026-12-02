@@ -119,6 +119,16 @@ export async function generateMaterialMemory(query) {
   return res.message;
 }
 
+export async function getMaterialMemoryProgress() {
+  const res = await request('GET', '/api/method/sanha.api.material_memory.admin_progress', null, { cache: false });
+  return res.message;
+}
+
+export async function startMaterialMemoryBatch(limit = 10) {
+  const res = await request('POST', '/api/method/sanha.api.material_memory.admin_backfill', { limit }, { cache: false });
+  return res.message;
+}
+
 // How long each client has gone without submitting a Query (staff only).
 export async function getInactiveClients() {
   const res = await request('GET', '/api/method/sanha.api.admin_insights.inactive_clients', null, { cache: false });

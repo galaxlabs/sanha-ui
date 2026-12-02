@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, XCircle, Save, RefreshCw } from 'lucide-react';
-import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory } from '../api/frappe';
+import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory, getMaterialMemoryProgress, startMaterialMemoryBatch } from '../api/frappe';
 
 const STATUS_LABELS = { Draft: 'مسودہ', Approved: 'منظور شدہ', Rejected: 'مسترد' };
 const STATUS_COLORS = { Draft: '#b45309', Approved: '#15803d', Rejected: '#6b7280' };
@@ -16,18 +16,28 @@ export default function MaterialMemory() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [queryName, setQueryName] = useState('');
+  const [progress, setProgress] = useState(null);
 
   const load = () => listMaterialMemory({ status, search }).then(setRows).catch(e => setError(e.message));
   useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loadProgress = () => getMaterialMemoryProgress().then(setProgress).catch(() => {});
+  useEffect(() => { loadProgress(); }, []);
+
+  async function batch() {
+    setBusy(true); setError(''); setMessage('');
+    try { const result = await startMaterialMemoryBatch(10); setMessage(`${result.queued} مزید مادوں کے مسودے پس منظر میں بن رہے ہیں۔ چند منٹ بعد "مسودہ" فہرست تازہ کریں۔`); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
 
   async function save(nextStatus) {
     setBusy(true); setError(''); setMessage('');
     try {
-      const { name, summary, halal_points, material_type, notes } = editing;
-      await saveMaterialMemory(name, { summary, halal_points, material_type, notes, status: nextStatus });
+      const { name, summary, halal_points, past_requests, material_type, notes } = editing;
+      await saveMaterialMemory(name, { summary, halal_points, past_requests, material_type, notes, status: nextStatus });
       setMessage(nextStatus === 'Approved' ? 'منظور ہو گیا۔ اب AI اسے استعمال کرے گا۔' : nextStatus === 'Rejected' ? 'مسترد کر دیا گیا۔' : 'محفوظ ہو گیا۔');
       setEditing(null);
       load();
+      loadProgress();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -56,8 +66,15 @@ export default function MaterialMemory() {
   return <div className="page-body">
     <div className="page-header">
       <h1 style={{ margin: 0 }}>مادہ یادداشت</h1>
-      <p className="text-sm text-gray" style={{ margin: 0 }}>SANHA کے اپنے فیصلوں اور ٹیم تبصروں سے سیکھی گئی معلومات۔ ہر حتمی فیصلے پر AI ایک مسودہ بناتا ہے؛ AI اسے صرف ایڈمن کی منظوری کے بعد استعمال کرتا ہے۔</p>
+      <p className="text-sm text-gray" style={{ margin: 0 }}>SANHA کے اپنے فیصلوں سے سیکھی گئی معلومات۔ AI ہر فیصلہ شدہ Query کا پورا ریکارڈ پڑھتا ہے (خانے، workflow کی تاریخ، ٹیم تبصرے، پیغامات، ای میلز، اسسٹنٹ کے سوال) اور مسودہ بناتا ہے؛ کلائنٹ کا نام اور رابطہ معلومات شامل نہیں ہوتیں۔ AI اسے صرف ایڈمن کی منظوری کے بعد استعمال کرتا ہے۔</p>
     </div>
+
+    {progress && <div className="card" style={{ margin: '12px 0', display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+      <span className="text-sm">فیصلہ شدہ مادے: <strong>{progress.decided_materials}</strong></span>
+      <span className="text-sm">مسودے: <strong>{progress.counts?.Draft || 0}</strong> · منظور: <strong>{progress.counts?.Approved || 0}</strong> · مسترد: <strong>{progress.counts?.Rejected || 0}</strong></span>
+      <span className="text-sm text-gray">پرانے فیصلوں سے روزانہ {progress.per_day} مادوں کے مسودے خود بنتے ہیں{progress.last_batch ? ` · آخری بار ${String(progress.last_batch.at).slice(0, 16)}: ${progress.last_batch.drafted ?? progress.last_batch.count}` : ''}</span>
+      <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={batch}>ابھی 10 مزید بنائیں</button>
+    </div>}
 
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '12px 0', alignItems: 'center' }}>
       {['Draft', 'Approved', 'Rejected', ''].map(value => <button key={value || 'all'} type="button" className={`btn btn-sm ${status === value ? 'btn-primary' : 'btn-outline'}`} onClick={() => setStatus(value)}>{value ? STATUS_LABELS[value] : 'سب'}</button>)}
@@ -80,6 +97,7 @@ export default function MaterialMemory() {
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">قسم یا گریڈ</span><input className="form-control" value={editing.material_type || ''} onChange={e => set('material_type', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">خلاصہ</span><textarea className="form-control" dir="rtl" rows={6} value={editing.summary || ''} onChange={e => set('summary', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">حلال کے لحاظ سے اہم نکات</span><textarea className="form-control" dir="rtl" rows={5} value={editing.halal_points || ''} onChange={e => set('halal_points', e.target.value)} /></label>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">کیا مانگا گیا، کس سے، اور کیا جواب ملا</span><textarea className="form-control" dir="rtl" rows={4} value={editing.past_requests || ''} onChange={e => set('past_requests', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">ایڈمن نوٹ</span><textarea className="form-control" dir="auto" rows={2} value={editing.notes || ''} onChange={e => set('notes', e.target.value)} /></label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => save('Approved')}><CheckCircle size={14} /> منظور کریں</button>
