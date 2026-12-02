@@ -18,6 +18,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { getOverviewMetrics, getStateCounts, getQueries, getDashboardBreakdowns, getDashboardQuality } from '../api/frappe';
 import { Spinner } from '../components/UI/Loaders';
 import InactiveClients from '../components/UI/InactiveClients';
+import AIUsageBar from '../components/UI/AIUsageBar';
 
 const tealGlow = {
   id: 'tealGlow',
@@ -514,6 +515,7 @@ export default function Dashboard() {
       )}
 
       {/* ── Manufacturer Chart (admin only) ── */}
+      {isAdmin() && <AIUsageBar />}
       {isStaffRole && <InactiveClients />}
 
       {(isAdmin() || isSBRole) && mfrEntries.length > 0 && (

@@ -5,6 +5,7 @@ import * as api from '../api/frappe';
 import ProviderProfiles from '../components/UI/ProviderProfiles';
 import EntityCleanupPanel from '../components/UI/EntityCleanupPanel';
 import WebSearchSettings from '../components/UI/WebSearchSettings';
+import AIUsageBar from '../components/UI/AIUsageBar';
 
 const defaults = {
   agent_name: 'SANHA Assistant',
@@ -42,6 +43,7 @@ export default function ChatAgentConfig() {
   }
   if (loading) return <p>Loading agent settings…</p>;
   return <div style={{ maxWidth: 1100, margin: '0 auto' }}><div className="page-heading"><div><h1><Bot size={24} /> AI Agent Settings</h1><p>Separate provider connections and institutional review policy.</p></div></div>
+    <AIUsageBar />
     <ProviderProfiles />
     <WebSearchSettings />
     <EntityCleanupPanel />
