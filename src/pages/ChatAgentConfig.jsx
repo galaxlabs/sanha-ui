@@ -4,6 +4,7 @@ import { useToast } from '../contexts/ToastContext';
 import * as api from '../api/frappe';
 import ProviderProfiles from '../components/UI/ProviderProfiles';
 import EntityCleanupPanel from '../components/UI/EntityCleanupPanel';
+import NameChoicePanel from '../components/UI/NameChoicePanel';
 import WebSearchSettings from '../components/UI/WebSearchSettings';
 import AIUsageBar from '../components/UI/AIUsageBar';
 
@@ -47,6 +48,7 @@ export default function ChatAgentConfig() {
     <ProviderProfiles />
     <WebSearchSettings />
     <EntityCleanupPanel />
+    <NameChoicePanel />
     <form onSubmit={save} className="card" style={{ display: 'grid', gap: 16 }}><h3>Agent Policy</h3>{error && <p role="alert">{error}</p>}
       <label>Agent name<input className="form-control" value={config.agent_name} onChange={e => set('agent_name', e.target.value)} /></label>
       <label>Welcome message<textarea className="form-control" rows={2} value={config.welcome_message} onChange={e => set('welcome_message', e.target.value)} /></label>

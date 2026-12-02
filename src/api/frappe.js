@@ -989,6 +989,24 @@ export async function setEntityCleanupEnabled(enabled) {
   return res.message;
 }
 
+// Similar manufacturer/supplier names and the administrator's choice of the correct spelling.
+export async function getNameGroups(field = 'manufacturer', search = '') {
+  const params = new URLSearchParams({ field });
+  if (search) params.set('search', search);
+  const res = await request('GET', `/api/method/sanha.api.entity_cleanup.name_groups?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+export async function chooseCompanyName({ field, canonical, variants, applyExisting = true, note = '' }) {
+  const res = await request('POST', '/api/method/sanha.api.entity_cleanup.choose_name', { field, canonical, variants: JSON.stringify(variants), apply_existing: applyExisting ? 1 : 0, note }, { cache: false });
+  return res.message;
+}
+
+export async function clearCompanyNameChoice(names) {
+  const res = await request('POST', '/api/method/sanha.api.entity_cleanup.clear_choice', { names: JSON.stringify(names) }, { cache: false });
+  return res.message;
+}
+
 /* ── Data quality: fetch all distinct suppliers, manufacturers, raw materials ── */
 export async function getAllEntities() {
   const queries = await getAllList('Query', {
