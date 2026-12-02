@@ -116,6 +116,7 @@ export default function Sidebar({ collapsed, onClose }) {
   const adminMasterLinks = group === 'Admin' ? [
     { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
+    { label: 'ای میل لاگ', icon: MessageSquare, to: '/email-log' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
   // Unread message count for the Messages link. Polled every 5 seconds; calling the endpoint also marks messages as delivered.

@@ -17,6 +17,7 @@ import { useToast } from '../contexts/ToastContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { getOverviewMetrics, getStateCounts, getQueries, getDashboardBreakdowns, getDashboardQuality } from '../api/frappe';
 import { Spinner } from '../components/UI/Loaders';
+import InactiveClients from '../components/UI/InactiveClients';
 
 const tealGlow = {
   id: 'tealGlow',
@@ -513,6 +514,8 @@ export default function Dashboard() {
       )}
 
       {/* ── Manufacturer Chart (admin only) ── */}
+      {isStaffRole && <InactiveClients />}
+
       {(isAdmin() || isSBRole) && mfrEntries.length > 0 && (
         <div style={{
           background: '#fff',

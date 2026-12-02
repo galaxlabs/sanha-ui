@@ -53,6 +53,21 @@ export async function addTeamComment(query, content) {
 }
 
 // Unread counts for the signed-in user. The server marks incoming messages as delivered when this is called.
+// Outgoing email log (administrators only). Message bodies are never returned.
+export async function getEmailLog({ status = '', search = '' } = {}) {
+  const params = new URLSearchParams();
+  if (status) params.set('status', status);
+  if (search) params.set('search', search);
+  const res = await request('GET', `/api/method/sanha.api.admin_insights.email_log?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+// How long each client has gone without submitting a Query (staff only).
+export async function getInactiveClients() {
+  const res = await request('GET', '/api/method/sanha.api.admin_insights.inactive_clients', null, { cache: false });
+  return res.message;
+}
+
 export async function getUnreadSummary() {
   return messageApi('unread_summary');
 }
