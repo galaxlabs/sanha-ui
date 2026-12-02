@@ -54,11 +54,43 @@ export async function addTeamComment(query, content) {
 
 // Unread counts for the signed-in user. The server marks incoming messages as delivered when this is called.
 // Outgoing email log (administrators only). Message bodies are never returned.
-export async function getEmailLog({ status = '', search = '' } = {}) {
+export async function getEmailLog({ status = '', search = '', kind = '', from_date = '', to_date = '', start = 0, limit = 100 } = {}) {
   const params = new URLSearchParams();
-  if (status) params.set('status', status);
-  if (search) params.set('search', search);
+  Object.entries({ status, search, kind, from_date, to_date }).forEach(([key, value]) => { if (value) params.set(key, value); });
+  params.set('start', String(start));
+  params.set('limit', String(limit));
   const res = await request('GET', `/api/method/sanha.api.admin_insights.email_log?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+// Monthly email to inactive clients (administrators only).
+export async function getClientReminderOverview() {
+  const res = await request('GET', '/api/method/sanha.api.client_reminder.overview', null, { cache: false });
+  return res.message;
+}
+
+export async function saveClientReminderSettings(values) {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.save_settings', values, { cache: false });
+  return res.message;
+}
+
+export async function getClientReminderPreview(client = '') {
+  const res = await request('GET', `/api/method/sanha.api.client_reminder.preview${client ? `?client=${encodeURIComponent(client)}` : ''}`, null, { cache: false });
+  return res.message;
+}
+
+export async function sendClientReminderTest() {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.send_test', {}, { cache: false });
+  return res.message;
+}
+
+export async function sendClientReminderNow() {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.send_now', {}, { cache: false });
+  return res.message;
+}
+
+export async function setClientReminderExcluded(client, excluded) {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.set_excluded', { client, excluded: excluded ? 1 : 0 }, { cache: false });
   return res.message;
 }
 

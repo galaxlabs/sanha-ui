@@ -117,6 +117,7 @@ export default function Sidebar({ collapsed, onClose }) {
     { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
     { label: 'ای میل لاگ', icon: MessageSquare, to: '/email-log' },
+    { label: 'ماہانہ ای میل', icon: MessageSquare, to: '/monthly-email' },
     { label: 'مادہ یادداشت', icon: BookOpen, to: '/material-memory' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
