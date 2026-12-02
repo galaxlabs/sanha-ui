@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { Plus, Save, Upload, ShieldCheck } from 'lucide-react';
 import { adminListKnowledgeSources, adminSaveKnowledgeSource, uploadKnowledgeFile, FRAPPE_URL } from '../api/frappe';
 
-const SOURCE_TYPES = ['Website', 'PDF / Document', 'Book', 'Article', 'OIC Resolution', 'Standard', 'Institutional Clause', 'Regulation', 'Other'];
+const SOURCE_TYPES = ['Website', 'PDF / Document', 'Book', 'Article', 'OIC Resolution', 'Standard', 'Institutional Clause', 'Regulation', 'SANHA Policy', 'Other'];
 const TRUST = ['Authoritative', 'Reference', 'Internal', 'Unverified'];
 const STATUS = ['Draft', 'Active', 'Retired'];
 const BADGES = ['None', 'Approved', 'Authentic'];
 const LANGUAGES = ['Urdu', 'English', 'Arabic', 'Other'];
 const BADGE_LABELS = { None: 'بغیر بیج', Approved: 'منظور شدہ', Authentic: 'مستند' };
 
-const EMPTY = { title: '', source_type: 'Standard', publisher: '', language: 'English', url: '', file: '', content_scope: '', topics: '', e_numbers: '', trust_level: 'Authoritative', status: 'Draft', badge: 'None', valid_from: '', valid_till: '', version: '', last_checked_on: '', notes: '' };
+const EMPTY = { title: '', source_type: 'Standard', publisher: '', language: 'English', url: '', file: '', content_scope: '', policy_text: '', topics: '', e_numbers: '', trust_level: 'Authoritative', status: 'Draft', badge: 'None', valid_from: '', valid_till: '', version: '', last_checked_on: '', notes: '' };
 
 const label = text => <span style={{ display: 'block', fontSize: '.8rem', color: 'var(--text-secondary)', marginBottom: 4 }}>{text}</span>;
 
@@ -93,6 +93,7 @@ export default function KnowledgeAdmin() {
       <Field text="آخری تصدیق"><input type="date" className="form-control" value={editing.last_checked_on || ''} onChange={e => set('last_checked_on', e.target.value)} /></Field>
       <Field text="E-Numbers (کوما سے الگ)"><input className="form-control" value={editing.e_numbers || ''} onChange={e => set('e_numbers', e.target.value)} placeholder="E100, E120" /></Field>
       <Field text="کیا شامل ہے"><textarea className="form-control" rows={2} value={editing.content_scope || ''} onChange={e => set('content_scope', e.target.value)} /></Field>
+      {editing.source_type === 'SANHA Policy' && <div style={{ gridColumn: '1 / -1' }}><Field text="پالیسی کا متن (AI جائزہ اسے لازمی اصول مانے گا)"><textarea className="form-control" dir="auto" rows={8} value={editing.policy_text || ''} onChange={e => set('policy_text', e.target.value)} placeholder="مثال: پیکنگ میٹریل کے لیے مینوفیکچرر کا حلال ڈیکلریشن قابل قبول ہے؛ کھانے کے اجزاء کے لیے تسلیم شدہ ادارے کا حلال سرٹیفکیٹ لازمی ہے۔" /></Field><p className="text-sm text-gray" style={{ marginTop: 0 }}>پالیسی تب لاگو ہوگی جب حیثیت Active اور بیج منظور شدہ یا مستند ہو۔ اسے کلائنٹس سے چھپانے کے لیے مستند ہونے کی سطح Internal رکھیں۔</p></div>}
       <Field text="موضوعات (کوما سے الگ)"><textarea className="form-control" rows={2} value={editing.topics || ''} onChange={e => set('topics', e.target.value)} /></Field>
       <Field text="اندرونی نوٹ"><textarea className="form-control" rows={2} value={editing.notes || ''} onChange={e => set('notes', e.target.value)} /></Field>
 

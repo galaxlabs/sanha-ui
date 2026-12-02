@@ -5,7 +5,7 @@ import { FRAPPE_URL, listKnowledgeSources } from '../api/frappe';
 import { useAuth } from '../contexts/AuthContext';
 
 const BADGE_LABELS = { Approved: 'منظور شدہ', Authentic: 'مستند' };
-const SOURCE_TYPES = ['Website', 'PDF / Document', 'Book', 'Article', 'OIC Resolution', 'Standard', 'Institutional Clause', 'Regulation', 'Other'];
+const SOURCE_TYPES = ['Website', 'PDF / Document', 'Book', 'Article', 'OIC Resolution', 'Standard', 'Institutional Clause', 'Regulation', 'SANHA Policy', 'Other'];
 
 /* Reference library: standards and approved sources, with their badge and E-Number links. */
 export default function References() {
