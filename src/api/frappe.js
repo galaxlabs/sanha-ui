@@ -106,8 +106,24 @@ export async function recordPrecheckAdvice(query) {
 }
 
 // In-Query staff assistant (Evaluation, Shariah Board, Admin).
-export async function askQueryAssistant(query, message) {
-  const res = await request('POST', '/api/method/sanha.api.query_assistant.ask', { query, message }, { cache: false });
+export async function askQueryAssistant(query, message, web = false) {
+  const res = await request('POST', '/api/method/sanha.api.query_assistant.ask', { query, message, web: web ? 1 : 0 }, { cache: false });
+  return res.message;
+}
+
+export async function getWebSearchAvailable() {
+  const res = await request('GET', '/api/method/sanha.api.query_assistant.web_search_available', null, { cache: false });
+  return res.message;
+}
+
+// Internet search settings (administrators). The key is never returned.
+export async function getWebSearchSettings() {
+  const res = await request('GET', '/api/method/sanha.api.web_search.settings', null, { cache: false });
+  return res.message;
+}
+
+export async function saveWebSearchSettings(values) {
+  const res = await request('POST', '/api/method/sanha.api.web_search.save_settings', values, { cache: false });
   return res.message;
 }
 

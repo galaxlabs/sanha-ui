@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bot, Send } from 'lucide-react';
-import { askQueryAssistant, getQueryAssistantHistory } from '../../api/frappe';
+import { askQueryAssistant, getQueryAssistantHistory, getWebSearchAvailable } from '../../api/frappe';
 
-const SOURCE_LABELS = { policy: 'SANHA پالیسی', knowledge: 'منظور شدہ ذریعہ', e_number: 'E-Number', pubchem: 'PubChem', team_comment: 'ٹیم تبصرہ' };
+const SOURCE_LABELS = { policy: 'SANHA پالیسی', knowledge: 'منظور شدہ ذریعہ', e_number: 'E-Number', pubchem: 'PubChem', team_comment: 'ٹیم تبصرہ', material_memory: 'مادہ یادداشت', web: 'انٹرنیٹ' };
 
 /* In-Query assistant for Evaluation, Shariah Board and Admin. It only answers about this Query's halal evaluation. */
 export default function QueryAssistant({ query }) {
@@ -10,7 +10,11 @@ export default function QueryAssistant({ query }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [webAvailable, setWebAvailable] = useState(false);
+  const [useWeb, setUseWeb] = useState(false);
   const bottom = useRef(null);
+
+  useEffect(() => { getWebSearchAvailable().then(data => setWebAvailable(!!data?.available)).catch(() => {}); }, []);
 
   useEffect(() => {
     let active = true;
@@ -26,7 +30,7 @@ export default function QueryAssistant({ query }) {
     setBusy(true);
     setError('');
     try {
-      const reply = await askQueryAssistant(query, question);
+      const reply = await askQueryAssistant(query, question, webAvailable && useWeb);
       setRows(current => [...current, { name: reply.name, question, answer: reply.answer, refused: reply.refused, sources: reply.sources, user_name: 'آپ', creation: reply.created }]);
       setText('');
     } catch (err) {
@@ -49,6 +53,7 @@ export default function QueryAssistant({ query }) {
       <div ref={bottom} />
     </div>
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
+    {webAvailable && <label className="text-sm" style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 10 }}><input type="checkbox" checked={useWeb} onChange={e => setUseWeb(e.target.checked)} /> انٹرنیٹ پر بھی تلاش کریں (ماخذ کے لنک کے ساتھ)</label>}
     <form onSubmit={send} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
       <textarea className="form-control" dir="auto" rows={2} value={text} onChange={e => setText(e.target.value)} placeholder="مثال: اس پولیمر میں کون سے additives عام ہوتے ہیں اور ان کا ماخذ کیا ہے؟" maxLength={2000} />
       <button type="submit" className="btn btn-primary" disabled={busy || text.trim().length < 2} aria-label="Send question"><Send size={16} />{busy ? '…' : ''}</button>
