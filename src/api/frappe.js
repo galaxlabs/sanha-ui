@@ -1067,3 +1067,40 @@ export async function getDataQuality(scope = 'all') {
   const res = await call('sanha.api.data_quality.analyze', { scope });
   return res.message;
 }
+
+// Templates for emails and portal messages; the portal email composer.
+export async function listPortalTemplates(kind = '', includeDisabled = 0) {
+  const params = new URLSearchParams({ include_disabled: String(includeDisabled) });
+  if (kind) params.set('kind', kind);
+  const res = await request('GET', `/api/method/sanha.api.templates.list_templates?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+export async function savePortalTemplate(values) {
+  const res = await request('POST', '/api/method/sanha.api.templates.save_template', { ...values, name: values.name || undefined }, { cache: false });
+  return res.message;
+}
+
+export async function deletePortalTemplate(name) {
+  const res = await request('POST', '/api/method/sanha.api.templates.delete_template', { name }, { cache: false });
+  return res.message;
+}
+
+export async function renderPortalTemplate(template = '', query = '', client = '') {
+  const params = new URLSearchParams();
+  if (template) params.set('template', template);
+  if (query) params.set('query', query);
+  if (client) params.set('client', client);
+  const res = await request('GET', `/api/method/sanha.api.templates.render?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+export async function previewPortalEmail(body) {
+  const res = await request('POST', '/api/method/sanha.api.templates.preview_email', { body }, { cache: false });
+  return res.message;
+}
+
+export async function sendPortalEmail(values) {
+  const res = await request('POST', '/api/method/sanha.api.templates.send_email', values, { cache: false });
+  return res.message;
+}

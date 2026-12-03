@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Search, Send, Smile, AtSign, X, ShieldCheck, History } from 'lucide-react';
-import { messageApi, markMessagesRead } from '../api/frappe';
+import { ArrowLeft, MessageCircle, Search, Send, Smile, AtSign, X, ShieldCheck, History, FileText } from 'lucide-react';
+import { messageApi, markMessagesRead, listPortalTemplates, renderPortalTemplate } from '../api/frappe';
 import { useAuth } from '../contexts/AuthContext';
 import QueryTimeline from '../components/UI/QueryTimeline';
 import SelectField from '../components/UI/SelectField';
@@ -59,6 +59,8 @@ export default function Inbox() {
   const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(false);
   const textarea = useRef(null);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [messageTemplates, setMessageTemplates] = useState([]);
   const bottom = useRef(null);
 
   // Member list with unread counts; refreshed so badges drop when messages are read.
@@ -121,6 +123,17 @@ const visible = contacts.filter(item => (listFilter === 'all' || (listFilter ===
     setText(text.slice(0, start) + emoji + text.slice(end));
     requestAnimationFrame(() => { input?.focus(); input?.setSelectionRange(start + emoji.length, start + emoji.length); });
   }
+  async function openTemplates() {
+    setTemplatesOpen(open => !open); setPicker(false); setEmojiOpen(false);
+    if (!messageTemplates.length) listPortalTemplates('Message').then(data => setMessageTemplates(data.templates)).catch(e => setError(e.message));
+  }
+  async function applyTemplate(name) {
+    try {
+      const filled = await renderPortalTemplate(name, query || '');
+      setText(filled.body); setTemplatesOpen(false);
+      requestAnimationFrame(() => textarea.current?.focus());
+    } catch (e) { setError(e.message); }
+  }
   async function send(event) {
     event.preventDefault();
     if (!text.trim() || sending) return;
@@ -160,8 +173,9 @@ const visible = contacts.filter(item => (listFilter === 'all' || (listFilter ===
           <form className="messenger-compose" onSubmit={send}>
             {query && <div className="messenger-query-chip"><AtSign size={15} /> {query}<button type="button" className="messenger-icon" aria-label="Remove Query" onClick={() => setQuery('')}><X size={15} /></button></div>}
             {picker && <div className="messenger-popover"><div className="messenger-popover-heading"><strong>Attach a Query</strong><button type="button" className="messenger-icon" aria-label="Close Query picker" onClick={() => setPicker(false)}><X size={18} /></button></div><p className="messenger-muted">Only Queries available to this conversation's participants.</p><input aria-label="Search accessible Queries" className="form-control" placeholder="Search Query ID or raw material…" value={querySearch} onChange={e => { setQuerySearch(e.target.value); setQueryOffset(0); setOptions([]); }} />{options.map(option => <button type="button" className="messenger-query-option" key={option.name} onClick={() => { setQuery(option.name); setPicker(false); }}>{option.name}<small>{option.raw_material}</small></button>)}{moreQueries && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setQueryOffset(options.length)}>Load more Queries</button>}</div>}
+            {templatesOpen && <div className="messenger-popover"><div className="messenger-popover-heading"><strong>پیغام کا ٹیمپلیٹ</strong><button type="button" className="messenger-icon" aria-label="Close templates" onClick={() => setTemplatesOpen(false)}><X size={18} /></button></div><p className="messenger-muted">{query ? `خانے ${query} سے بھریں گے۔` : 'پہلے @ سے Query لگائیں تاکہ خانے خود بھر جائیں۔'}</p>{messageTemplates.map(row => <button type="button" className="messenger-query-option" key={row.name} onClick={() => applyTemplate(row.name)}>{row.title}<small dir="auto">{(row.body || '').slice(0, 90)}</small></button>)}{messageTemplates.length === 0 && <p className="messenger-muted">کوئی ٹیمپلیٹ نہیں۔</p>}</div>}
             {emojiOpen && <div className="messenger-popover messenger-emojis"><div className="messenger-popover-heading"><strong>Emoji</strong><button type="button" className="messenger-icon" aria-label="Close emoji picker" onClick={() => setEmojiOpen(false)}><X size={18} /></button></div><div className="messenger-emoji-tabs">{Object.keys(EMOJIS).map(group => <button type="button" className={emojiGroup === group ? 'is-selected' : ''} key={group} onClick={() => setEmojiGroup(group)}>{group}</button>)}</div><div className="messenger-emoji-grid">{EMOJIS[emojiGroup].map(emoji => <button type="button" aria-label={`Insert ${emoji}`} key={emoji} onMouseDown={e => e.preventDefault()} onClick={() => insertEmoji(emoji)}>{emoji}</button>)}</div></div>}
-            <div className="messenger-compose-row"><button type="button" className="messenger-icon" aria-label="Emoji picker" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen(!emojiOpen); setPicker(false); }}><Smile size={23} /></button><button type="button" className="messenger-icon" aria-label="Attach Query" aria-expanded={picker} onClick={() => picker ? setPicker(false) : openQueryPicker()}><AtSign size={22} /></button><textarea ref={textarea} required maxLength={10000} rows={1} aria-label="Message" value={text} placeholder="Type a message… (@ for Queries)" onChange={e => { setText(e.target.value); if (e.target.value.endsWith('@')) openQueryPicker(); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(e); } }} /><button className="messenger-send" aria-label="Send message" disabled={sending || !text.trim()}><Send size={20} /></button></div>
+            <div className="messenger-compose-row"><button type="button" className="messenger-icon" aria-label="Emoji picker" aria-expanded={emojiOpen} onClick={() => { setEmojiOpen(!emojiOpen); setPicker(false); }}><Smile size={23} /></button><button type="button" className="messenger-icon" aria-label="Attach Query" aria-expanded={picker} onClick={() => picker ? setPicker(false) : openQueryPicker()}><AtSign size={22} /></button>{!isClientUser && <button type="button" className="messenger-icon" aria-label="Message templates" title="ٹیمپلیٹ" aria-expanded={templatesOpen} onClick={openTemplates}><FileText size={21} /></button>}<textarea ref={textarea} required maxLength={10000} rows={1} aria-label="Message" value={text} placeholder="Type a message… (@ for Queries)" onChange={e => { setText(e.target.value); if (e.target.value.endsWith('@')) openQueryPicker(); }} onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(e); } }} /><button className="messenger-send" aria-label="Send message" disabled={sending || !text.trim()}><Send size={20} /></button></div>
           </form>
         </>}
       </section>

@@ -1,0 +1,104 @@
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Mail, Send, FileText } from 'lucide-react';
+import { listPortalTemplates, renderPortalTemplate, previewPortalEmail, sendPortalEmail } from '../api/frappe';
+
+/* Write an email from the portal: choose a Query, a template, recipients; edit; preview in the SANHA layout; send.
+   The email is saved on the Query (history, email log, material memory). */
+export default function EmailCompose() {
+  const [params] = useSearchParams();
+  const [query, setQuery] = useState(params.get('query') || '');
+  const [loadedQuery, setLoadedQuery] = useState('');
+  const [templates, setTemplates] = useState([]);
+  const [placeholders, setPlaceholders] = useState({});
+  const [template, setTemplate] = useState('');
+  const [suggested, setSuggested] = useState([]);
+  const [to, setTo] = useState('');
+  const [cc, setCc] = useState('');
+  const [subject, setSubject] = useState('');
+  const [body, setBody] = useState('');
+  const [preview, setPreview] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  useEffect(() => { listPortalTemplates('Email').then(data => { setTemplates(data.templates); setPlaceholders(data.placeholders); }).catch(e => setError(e.message)); }, []);
+  useEffect(() => { if (params.get('query')) loadQuery(params.get('query')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const timer = setTimeout(() => { if (body.trim()) previewPortalEmail(body).then(data => setPreview(data.html)).catch(() => {}); else setPreview(''); }, 500);
+    return () => clearTimeout(timer);
+  }, [body]);
+
+  async function loadQuery(name = query, chosen = template) {
+    setError(''); setMessage('');
+    try {
+      const data = await renderPortalTemplate(chosen, name.trim());
+      setLoadedQuery(name.trim());
+      setSuggested(data.recipients || []);
+      if (!to && data.recipients?.length) setTo(data.recipients.map(r => r.email).join(', '));
+      if (chosen) { setSubject(data.subject); setBody(data.body); }
+    } catch (e) { setError(e.message); }
+  }
+
+  async function chooseTemplate(name) {
+    setTemplate(name);
+    if (!name) return;
+    if ((subject || body) && !window.confirm('موجودہ متن ٹیمپلیٹ سے بدل جائے گا۔ جاری رکھیں؟')) return;
+    await loadQuery(query, name);
+  }
+
+  const addRecipient = email => setTo(current => current.split(',').map(s => s.trim()).filter(Boolean).includes(email) ? current : (current.trim() ? `${current.trim()}, ${email}` : email));
+  const unfilled = [...new Set([...(subject + body).matchAll(/\{(\w+)\}/g)].map(m => m[1]))];
+
+  async function send(event) {
+    event.preventDefault();
+    if (!window.confirm(`یہ ای میل ${to} کو بھیجی جائے گی۔ بھیجنے کے بعد واپس نہیں ہو سکتی۔ جاری رکھیں؟`)) return;
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await sendPortalEmail({ recipients: to, cc, subject, body, query: loadedQuery || query.trim() || undefined, template });
+      setMessage(`ای میل ${result.sent_to.join(', ')} کو بھیجنے کے لیے قطار میں لگ گئی۔ ای میل لاگ میں حالت دیکھیں۔`);
+      setSubject(''); setBody(''); setTemplate('');
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
+
+  return <div className="page-body" style={{ maxWidth: 1200, margin: '0 auto' }}>
+    <div className="page-header">
+      <h1 style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}><Mail size={22} /> ای میل لکھیں</h1>
+      <p className="text-sm text-gray" style={{ margin: 0 }}>Query منتخب کریں، ٹیمپلیٹ چنیں، متن میں ترمیم کریں اور بھیجیں۔ ای میل SANHA کے ڈیزائن میں جاتی ہے، Query کی تاریخ اور ای میل لاگ میں محفوظ رہتی ہے۔ جواب karachi@sanha.org.pk پر آئے گا۔</p>
+    </div>
+    {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
+    {message && <p role="status" style={{ color: '#15803d' }}>{message} <Link to="/email-log">ای میل لاگ</Link></p>}
+
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 16, marginTop: 12 }}>
+      <form className="card" onSubmit={send} style={{ display: 'grid', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
+          <label className="text-sm" style={{ flex: '1 1 200px' }}>Query<input className="form-control" dir="ltr" value={query} onChange={e => setQuery(e.target.value)} placeholder="Query-0000013503" /></label>
+          <button type="button" className="btn btn-outline btn-sm" disabled={!query.trim()} onClick={() => loadQuery()}>Query لائیں</button>
+          {loadedQuery && <Link className="text-sm" to={`/queries/${encodeURIComponent(loadedQuery)}`}>{loadedQuery}</Link>}
+        </div>
+        <label className="text-sm"><FileText size={14} /> ٹیمپلیٹ
+          <select className="form-control" value={template} onChange={e => chooseTemplate(e.target.value)}>
+            <option value="">— ٹیمپلیٹ کے بغیر —</option>
+            {templates.map(row => <option key={row.name} value={row.name}>{row.title}</option>)}
+          </select>
+        </label>
+        <label className="text-sm">کس کو (کوما سے الگ کریں)<input className="form-control" dir="ltr" required value={to} onChange={e => setTo(e.target.value)} placeholder="client@example.com" /></label>
+        {suggested.length > 0 && <div className="text-sm" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>تجویز: {suggested.map(r => <button key={r.email} type="button" className="btn btn-ghost btn-sm" onClick={() => addRecipient(r.email)} title={r.label}>{r.email} ({r.label})</button>)}</div>}
+        <label className="text-sm">CC (اختیاری)<input className="form-control" dir="ltr" value={cc} onChange={e => setCc(e.target.value)} /></label>
+        <label className="text-sm">موضوع<input className="form-control" dir="auto" required value={subject} onChange={e => setSubject(e.target.value)} /></label>
+        <label className="text-sm">متن
+          <textarea className="form-control" dir="auto" required rows={18} style={{ fontSize: '1rem', lineHeight: 1.9, resize: 'vertical', minHeight: 360 }} value={body} onChange={e => setBody(e.target.value)} />
+        </label>
+        {unfilled.length > 0 && <p className="text-sm" style={{ color: '#b45309', margin: 0 }}>یہ خانے ابھی نہیں بھرے: {unfilled.map(name => `{${name}}`).join(' ')} — Query لائیں یا متن میں خود لکھیں۔</p>}
+        <small className="text-gray">دستیاب خانے: {Object.entries(placeholders).map(([key, label]) => `{${key}} ${label}`).join(' · ')}</small>
+        <div><button type="submit" className="btn btn-primary" disabled={busy || !to.trim() || !subject.trim() || !body.trim() || unfilled.length > 0}><Send size={16} /> بھیجیں</button></div>
+      </form>
+      <section className="card" style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
+        <h3 style={{ margin: 0 }}>نمونہ (جیسی ای میل جائے گی)</h3>
+        <p className="text-sm text-gray" style={{ margin: 0 }} dir="auto">موضوع: {subject || '—'}</p>
+        {preview ? <iframe title="Email preview" sandbox="" srcDoc={preview} style={{ width: '100%', height: '75vh', border: '1px solid var(--border-color, #e5e7eb)', background: '#fff' }} />
+          : <p className="text-sm text-gray">متن لکھنے پر نمونہ یہاں دکھے گا۔</p>}
+      </section>
+    </div>
+  </div>;
+}

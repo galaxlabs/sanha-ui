@@ -26,6 +26,8 @@ import KnowledgeAdmin from './pages/KnowledgeAdmin';
 import Masters from './pages/Masters';
 import EmailLog from './pages/EmailLog';
 import MonthlyEmail from './pages/MonthlyEmail';
+import EmailCompose from './pages/EmailCompose';
+import PortalTemplates from './pages/PortalTemplates';
 import MaterialMemory from './pages/MaterialMemory';
 import Chat from './pages/Chat';
 import ClientResources from './pages/ClientResources';
@@ -119,6 +121,8 @@ function AppRoutes() {
       <Route path="/assistant" element={<ProtectedRoute><AppLayout><Chat /></AppLayout></ProtectedRoute>} />
       <Route path="/knowledge-admin" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><KnowledgeAdmin /></AppLayout></ProtectedRoute>} />
       <Route path="/material-memory" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><MaterialMemory /></AppLayout></ProtectedRoute>} />
+      <Route path="/email-compose" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator', 'Evaluation', 'SB User']}><AppLayout><EmailCompose /></AppLayout></ProtectedRoute>} />
+      <Route path="/templates" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><PortalTemplates /></AppLayout></ProtectedRoute>} />
       <Route path="/monthly-email" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><MonthlyEmail /></AppLayout></ProtectedRoute>} />
       <Route path="/email-log" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><EmailLog /></AppLayout></ProtectedRoute>} />
       <Route path="/masters/:kind" element={<ProtectedRoute allowedRoles={['Admin', 'System Manager', 'Administrator']}><AppLayout><Masters /></AppLayout></ProtectedRoute>} />

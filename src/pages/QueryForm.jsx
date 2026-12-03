@@ -531,6 +531,7 @@ export default function QueryForm() {
         );
       })()}
       {!isNew && doc.name && !isClient && <TeamComments query={doc.name} />}
+      {!isNew && doc.name && (isAdmin() || hasRole('Evaluation') || hasRole('SB User')) && <div style={{ margin: '0 0 12px' }}><Link className="btn btn-outline btn-sm" to={`/email-compose?query=${encodeURIComponent(doc.name)}`}>اس Query کے بارے میں ای میل لکھیں</Link></div>}
       {!isNew && doc.name && (isAdmin() || hasRole('Evaluation') || hasRole('SB User')) && <QueryAssistant query={doc.name} />}
       {precheck && <PrecheckDialog findings={precheck.findings} busy={precheckBusy} onClose={() => setPrecheck(null)} onSubmitAnyway={submitAnyway} />}
       {!isNew && doc.name && doc.workflow_state !== 'Draft' && (isAdmin() || hasRole('Evaluation') || hasRole('SB User') || hasRole('Certificate Manager')) && <StaffAIReview key={`${doc.name}:${doc.modified}`} query={doc.name} />}

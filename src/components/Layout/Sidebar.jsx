@@ -109,6 +109,7 @@ export default function Sidebar({ collapsed, onClose }) {
   const agentLinks = ['Admin', 'Evaluation', 'SB User', 'Certificate Manager'].includes(group)
     ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }, ...(group === 'Admin' ? [{ label: 'AI Agent Settings', icon: Settings, to: '/settings/ai-agent' }] : [])]
     : [];
+  const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [{ label: 'ای میل لکھیں', icon: MessageSquare, to: '/email-compose' }] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
   const referenceLinks = [{ label: 'حوالہ جات', icon: BookOpen, to: '/references' }];
   const assistantLinks = [{ label: 'AI اسسٹنٹ', icon: MessageSquare, to: '/assistant' }];
@@ -118,9 +119,10 @@ export default function Sidebar({ collapsed, onClose }) {
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
     { label: 'ای میل لاگ', icon: MessageSquare, to: '/email-log' },
     { label: 'ماہانہ ای میل', icon: MessageSquare, to: '/monthly-email' },
+    { label: 'ٹیمپلیٹس', icon: List, to: '/templates' },
     { label: 'مادہ یادداشت', icon: BookOpen, to: '/material-memory' },
   ] : [];
-  const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
+  const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...emailLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
   // Unread message count for the Messages link. Polled every 5 seconds; calling the endpoint also marks messages as delivered.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
