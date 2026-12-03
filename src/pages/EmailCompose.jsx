@@ -128,7 +128,7 @@ export default function EmailCompose() {
       <p className="text-sm text-gray" style={{ margin: 0 }}>عام ای میل کے لیے Query اور ٹیمپلیٹ ضروری نہیں: صرف پتہ، موضوع اور متن لکھیں۔ Query کے بارے میں ای میل کے لیے Query منتخب کریں، ٹیمپلیٹ چنیں، متن میں ترمیم کریں اور بھیجیں۔ ای میل SANHA کے ڈیزائن میں جاتی ہے، Query کی تاریخ اور ای میل لاگ میں محفوظ رہتی ہے۔ جواب karachi@sanha.org.pk پر آئے گا۔</p>
     </div>
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
-    {message && <p role="status" style={{ color: '#15803d' }}>{message} <Link to="/email-log">ای میل لاگ</Link></p>}
+    {message && <p role="status" style={{ color: '#15803d' }}>{message} <Link to="/email?tab=log">ای میل لاگ</Link></p>}
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 16, marginTop: 12 }}>
       <form className="card" onSubmit={send} style={{ display: 'grid', gap: 12 }}>

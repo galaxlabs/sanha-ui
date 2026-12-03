@@ -68,7 +68,7 @@ export default function Mailbox() {
         <p className="text-sm text-gray" style={{ margin: 0 }}>کنفیگر کیے گئے ای میل اکاؤنٹ کی ای میلز یہاں آتی ہیں۔ جس ای میل میں Query نمبر ہو وہ خود اس Query سے جڑ جاتی ہے؛ باقی کو یہاں سے Query سے جوڑیں تاکہ وہ Query کی تاریخ اور مادہ یادداشت میں شامل ہوں۔</p>
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
-        <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/email-compose')}><PenSquare size={14} /> نئی ای میل</button>
+        <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/email?tab=compose')}><PenSquare size={14} /> نئی ای میل</button>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => { load(); loadOverview(); }}><RefreshCw size={14} /> تازہ کریں</button>
         {overview?.can_sync && !noAccount && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => act(syncMailbox, r => `${r.queued.join('، ')} سے نئی ای میلز لائی جا رہی ہیں۔ چند منٹ بعد تازہ کریں۔`)}>ابھی سنک کریں</button>}
       </div>
@@ -120,9 +120,9 @@ export default function Mailbox() {
             <span className="text-gray">{String(open.date).slice(0, 16)}</span>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/email-compose?reply=${encodeURIComponent(open.name)}`)}><Reply size={14} /> جواب دیں</button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/email-compose?reply=${encodeURIComponent(open.name)}&all=1`)}><Reply size={14} /> سب کو جواب</button>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/email-compose?forward=${encodeURIComponent(open.name)}`)}><Forward size={14} /> آگے بھیجیں</button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(`/email?tab=compose&reply=${encodeURIComponent(open.name)}`)}><Reply size={14} /> جواب دیں</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/email?tab=compose&reply=${encodeURIComponent(open.name)}&all=1`)}><Reply size={14} /> سب کو جواب</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => navigate(`/email?tab=compose&forward=${encodeURIComponent(open.name)}`)}><Forward size={14} /> آگے بھیجیں</button>
             {open.sent_or_received === 'Received' && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => setMailboxSeen(open.name, 0), () => 'نہ پڑھی ہوئی کا نشان لگ گیا۔').then(() => { setRows(c => c.map(r => r.name === open.name ? { ...r, seen: 0 } : r)); loadOverview(); })}><Mail size={14} /> نہ پڑھی کریں</button>}
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', background: 'var(--surface-2, #f8fafa)', padding: 8, borderRadius: 8 }}>

@@ -5,7 +5,11 @@ import Bilingual from './Bilingual';
 export default function SelectField({ id, value, onChange, options: optionsProp, children, style, title, disabled, 'aria-label': ariaLabel }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const options = optionsProp || Children.toArray(children).filter(c => c?.props).map(c => ({ value: c.props.value, label: c.props.children }));
+  // An <option> without a value attribute uses its text as the value, like a native <select>.
+  const options = optionsProp || Children.toArray(children).filter(c => c?.props).map(c => ({
+    value: c.props.value !== undefined ? c.props.value : (typeof c.props.children === 'string' || typeof c.props.children === 'number' ? String(c.props.children) : ''),
+    label: c.props.children,
+  }));
   const current = options.find(o => String(o.value) === String(value));
 
   useEffect(() => {

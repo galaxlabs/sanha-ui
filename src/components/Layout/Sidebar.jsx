@@ -110,8 +110,7 @@ export default function Sidebar({ collapsed, onClose }) {
     ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }, ...(group === 'Admin' ? [{ label: 'AI Agent Settings', icon: Settings, to: '/settings/ai-agent' }] : [])]
     : [];
   const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [
-    ...(['Admin', 'Evaluation'].includes(group) ? [{ label: 'ای میل باکس', icon: MessageSquare, to: '/mailbox' }] : []),
-    { label: 'ای میل لکھیں', icon: MessageSquare, to: '/email-compose' },
+    { label: 'ای میل', icon: MessageSquare, to: '/email' },
   ] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
   const referenceLinks = [{ label: 'حوالہ جات', icon: BookOpen, to: '/references' }];
@@ -120,9 +119,6 @@ export default function Sidebar({ collapsed, onClose }) {
   const adminMasterLinks = group === 'Admin' ? [
     { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
-    { label: 'ای میل لاگ', icon: MessageSquare, to: '/email-log' },
-    { label: 'ماہانہ ای میل', icon: MessageSquare, to: '/monthly-email' },
-    { label: 'ٹیمپلیٹس', icon: List, to: '/templates' },
     { label: 'مادہ یادداشت', icon: BookOpen, to: '/material-memory' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...emailLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
