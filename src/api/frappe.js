@@ -1142,3 +1142,19 @@ export async function syncMailbox() {
   const res = await request('POST', '/api/method/sanha.api.mailbox.sync_now', {}, { cache: false });
   return res.message;
 }
+
+// Monthly email text (administrators): load, save or reset, and preview a draft before saving.
+export async function getMonthlyEmailText() {
+  const res = await request('GET', '/api/method/sanha.api.client_reminder.email_text', null, { cache: false });
+  return res.message;
+}
+
+export async function saveMonthlyEmailText({ subject = '', body = '', reset = false } = {}) {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.save_email_text', { subject, body, reset: reset ? 1 : 0 }, { cache: false });
+  return res.message;
+}
+
+export async function previewMonthlyEmail({ client = '', body, subject } = {}) {
+  const res = await request('POST', '/api/method/sanha.api.client_reminder.preview', { client, body, subject }, { cache: false });
+  return res.message;
+}

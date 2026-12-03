@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Mail, Save, Send, Eye } from 'lucide-react';
 import * as api from '../api/frappe';
+import MonthlyEmailText from '../components/UI/MonthlyEmailText';
 
 const REASONS = { active: 'حال ہی میں Query جمع کی', never_submitted: 'کبھی Query جمع نہیں کی', expired: 'سرٹیفیکیشن Expired', no_email: 'ای میل پتہ نہیں', sent_recently: 'اس ماہ بھیجی جا چکی', excluded: 'ایڈمن نے باہر رکھا' };
 
@@ -8,7 +9,7 @@ const REASONS = { active: 'حال ہی میں Query جمع کی', never_submitte
 export default function MonthlyEmail() {
   const [info, setInfo] = useState(null);
   const [form, setForm] = useState(null);
-  const [preview, setPreview] = useState(null);
+  const textPanel = useRef(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -16,7 +17,7 @@ export default function MonthlyEmail() {
 
   const apply = data => { setInfo(data); setForm({ ...data.settings }); };
   const load = () => api.getClientReminderOverview().then(apply).catch(e => setError(e.message));
-  useEffect(() => { load(); api.getClientReminderPreview().then(setPreview).catch(() => {}); }, []);
+  useEffect(() => { load(); }, []);
 
   const act = async (work, done) => {
     setBusy(true); setError(''); setMessage('');
@@ -27,7 +28,7 @@ export default function MonthlyEmail() {
   if (!info || !form) return <div className="page-body"><p className="text-sm text-gray">{error || 'لوڈ ہو رہا ہے…'}</p></div>;
   const s = info.settings;
 
-  return <div className="page-body" style={{ maxWidth: 1100, margin: '0 auto' }}>
+  return <div className="page-body" style={{ maxWidth: 1400, margin: '0 auto' }}>
     <div className="page-header">
       <h1 style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}><Mail size={22} /> ماہانہ ای میل (غیر فعال کلائنٹس)</h1>
       <p className="text-sm text-gray" style={{ margin: 0 }}>جن کلائنٹس نے مقررہ مدت سے کوئی Query جمع نہیں کی، انہیں مہینے میں ایک بار اردو اور انگریزی میں ای میل۔ ہر ای میل ای میل لاگ میں "ماہانہ ای میل" کے طور پر نظر آئے گی۔</p>
@@ -39,6 +40,8 @@ export default function MonthlyEmail() {
       <div className="card"><div className="text-sm text-gray">اگلی تاریخ</div><strong dir="ltr">{s.enabled ? info.next_send : '—'}</strong></div>
       <div className="card"><div className="text-sm text-gray">آخری بار</div><strong dir="ltr">{s.last_run ? `${String(s.last_run).slice(0, 16)} · ${s.last_run_count}` : '—'}</strong></div>
     </div>
+
+    <MonthlyEmailText ref={textPanel} dueClients={info.due} />
 
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
     {message && <p role="status" style={{ color: 'var(--brand-700, #15803d)' }}>{message}</p>}
@@ -78,7 +81,7 @@ export default function MonthlyEmail() {
             <td dir="ltr" title={row.emails.join(', ')}>{row.emails[0]}{row.emails.length > 1 ? ` +${row.emails.length - 1}` : ''}</td>
             <td>{row.status || '—'}</td>
             <td style={{ whiteSpace: 'nowrap' }}>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => api.getClientReminderPreview(row.client).then(setPreview)}><Eye size={14} /> دیکھیں</button>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => textPanel.current?.showClient(row.client)}><Eye size={14} /> دیکھیں</button>
               <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => act(() => api.setClientReminderExcluded(row.client, 1), () => `${row.client_name} کو ماہانہ ای میل سے باہر رکھا گیا۔`).then(load)}>باہر رکھیں</button>
             </td>
           </tr>)}
@@ -98,10 +101,6 @@ export default function MonthlyEmail() {
       </table></div>}
     </section>
 
-    {preview && <section className="card">
-      <h3 style={{ marginTop: 0 }}>ای میل کا نمونہ: {preview.client_name}</h3>
-      <p className="text-sm text-gray" dir="auto" style={{ marginTop: 0 }}>Subject: {preview.subject}</p>
-      <iframe title="Monthly email preview" sandbox="" srcDoc={preview.html} style={{ width: '100%', height: '70vh', border: '1px solid var(--border-color, #e5e7eb)', background: '#fff' }} />
-    </section>}
+
   </div>;
 }
