@@ -16,7 +16,9 @@ const PROVIDER_HINT = {
   OpenAI: 'platform.openai.com → API keys', Claude: 'console.anthropic.com → API Keys', Gemini: 'aistudio.google.com → Get API key',
   DeepSeek: 'platform.deepseek.com → API keys', Qwen: 'Alibaba Cloud Model Studio → API keys',
 };
-const blank = () => ({ title: '', provider: 'Claude', provider_region: 'International', model: '', api_key: '', enabled: 0, use_for_text: 1, use_for_vision: 0, priority: 10, max_output_tokens: 2048, daily_token_budget: 1000000, agents: [] });
+// Filled in automatically; the connection test replaces it with a model the key can use.
+const DEFAULT_MODEL = { Claude: 'claude-sonnet-5-5', Gemini: 'gemini-2.5-flash', OpenAI: 'gpt-4o-mini', DeepSeek: 'deepseek-chat', Qwen: 'qwen-plus' };
+const blank = () => ({ title: '', provider: 'Claude', provider_region: 'International', model: DEFAULT_MODEL.Claude, api_key: '', enabled: 0, use_for_text: 1, use_for_vision: 0, priority: 10, max_output_tokens: 2048, daily_token_budget: 1000000, agents: [] });
 const agentList = value => (Array.isArray(value) ? value : String(value || '').split(',')).map(a => a.trim()).filter(Boolean);
 
 export default function ProviderProfiles() {
@@ -50,7 +52,7 @@ export default function ProviderProfiles() {
     try {
       const result = await api.testProviderConnection(row.name);
       setModels(previous => ({ ...previous, [row.name]: result.models }));
-      setMessage(`${row.title}: ${result.status} — ${result.models.length} ماڈل ملے۔ (کوئی جواب نہیں منگوایا گیا، اس لیے ٹوکن خرچ نہیں ہوئے۔)`);
+      setMessage(`${row.title}: ${result.status === 'authenticated_model_selected' ? `چابی درست؛ ماڈل خود منتخب ہوا: ${result.model}` : result.status === 'authenticated_model_listed' ? `چابی درست؛ ماڈل ${result.model} دستیاب ہے` : result.status} — ${result.models.length} ماڈل ملے۔ (کوئی جواب نہیں منگوایا گیا، اس لیے ٹوکن خرچ نہیں ہوئے۔)`);
       await load();
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
@@ -102,8 +104,8 @@ export default function ProviderProfiles() {
       </ol>}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(210px,1fr))', gap: 12 }}>
         <label>نام<input className="form-control" required value={form.title} onChange={e => set('title', e.target.value)} placeholder="مثلاً Claude – جائزہ" /></label>
-        <label>کمپنی<SelectField className="form-control" value={form.provider} onChange={e => { set('provider', e.target.value); set('model', ''); }}>{['Claude', 'Gemini', 'OpenAI', 'DeepSeek', 'Qwen'].map(provider => <option key={provider}>{provider}</option>)}</SelectField></label>
-        <label>ماڈل<input className="form-control" dir="ltr" list="provider-model-options" placeholder="جانچنے کے بعد فہرست سے چنیں" value={form.model} onChange={e => set('model', e.target.value)} /><datalist id="provider-model-options">{(models[editing] || []).map(model => <option key={model} value={model} />)}</datalist></label>
+        <label>کمپنی<SelectField className="form-control" value={form.provider} onChange={e => { set('provider', e.target.value); set('model', DEFAULT_MODEL[e.target.value] || ''); }}>{['Claude', 'Gemini', 'OpenAI', 'DeepSeek', 'Qwen'].map(provider => <option key={provider}>{provider}</option>)}</SelectField></label>
+        <label>ماڈل<input className="form-control" dir="ltr" list="provider-model-options" placeholder="خود بھر جاتا ہے؛ چاہیں تو فہرست سے بدلیں" value={form.model} onChange={e => set('model', e.target.value)} /><datalist id="provider-model-options">{(models[editing] || []).map(model => <option key={model} value={model} />)}</datalist></label>
       </div>
       {form.provider === 'Qwen' && <label>Qwen علاقہ<SelectField className="form-control" value={form.provider_region} onChange={e => set('provider_region', e.target.value)}><option value="International">International / Singapore</option><option value="China">China / Beijing</option></SelectField></label>}
       <label>چابی (API key)<input className="form-control" dir="ltr" type="password" autoComplete="new-password" value={form.api_key} placeholder={editing ? 'خالی چھوڑیں تو پرانی چابی رہے گی' : 'یہاں چابی ڈالیں'} onChange={e => set('api_key', e.target.value)} /></label>

@@ -5,7 +5,7 @@ import {
   Settings, LogOut, Shield, Star, Package, BarChart2,
   CheckCircle, XCircle, AlertTriangle, Clock, Search,
   ChevronDown, ChevronRight, Layers, PieChart, List,
-  MessageSquare, PanelLeftClose, PanelLeft, BookOpen, ShieldCheck,
+  MessageSquare, PanelLeftClose, PanelLeft, BookOpen, ShieldCheck, Mail,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getPortalLogoUrl, getUnreadSummary } from '../../api/frappe';
@@ -27,11 +27,10 @@ const NAV_GROUPS = {
     { label: 'Dashboard',      icon: LayoutDashboard, to: '/dashboard' },
     { label: 'All Queries',    icon: FileText,         to: '/queries' },
     { label: 'Clients',        icon: Users,            to: '/clients' },
-    { label: 'Query Types',    icon: ClipboardList,    to: '/query-types' },
-    { label: 'E-Numbers',      icon: Package,          to: '/raw-materials' },
+    { label: 'علم اور حوالہ جات', icon: BookOpen,       to: '/knowledge' },
     { label: 'Reports',        icon: BarChart2,        to: '/reports', children: REPORT_CHILDREN },
     { label: 'Messages',       icon: MessageSquare,    to: '/messages' },
-    { label: 'Settings',       icon: Settings,         to: '/settings' },
+    { label: 'ترتیبات', icon: Settings, to: '/setup' },
   ],
   Evaluation: [
     { label: 'Dashboard',      icon: LayoutDashboard,  to: '/dashboard' },
@@ -62,7 +61,7 @@ const NAV_GROUPS = {
         { label: 'State Charts', to: '/reports#charts' },
         { label: 'Expired Docs', to: '/reports?tab=expired' },
      ]},
-    { label: 'E-Numbers',     icon: Package,    to: '/raw-materials' },
+    { label: 'علم اور حوالہ جات', icon: BookOpen, to: '/knowledge' },
     { label: 'Learning',      icon: BookOpen,   to: '/learning' },
     { label: 'Email Templates', icon: FileText, to: '/resources/templates' },
     { label: 'Messages',     icon: MessageSquare, to: '/messages' },
@@ -107,19 +106,18 @@ export default function Sidebar({ collapsed, onClose }) {
   const location = useLocation();
   const { group, links } = getRoleLinks(user?.roles || []);
   const agentLinks = ['Admin', 'Evaluation', 'SB User', 'Certificate Manager'].includes(group)
-    ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }, ...(group === 'Admin' ? [{ label: 'AI Agent Settings', icon: Settings, to: '/settings/ai-agent' }] : [])]
+    ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }]
     : [];
   const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [
-    { label: 'ای میل', icon: MessageSquare, to: '/email' },
+    { label: 'ای میل', icon: Mail, to: '/email' },
   ] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
-  const referenceLinks = [{ label: 'حوالہ جات', icon: BookOpen, to: '/references' }];
+  const referenceLinks = [{ label: 'علم اور حوالہ جات', icon: BookOpen, to: '/knowledge' }];
   const assistantLinks = [{ label: 'AI اسسٹنٹ', icon: MessageSquare, to: '/assistant' }];
-  const adminKnowledgeLinks = group === 'Admin' ? [{ label: 'حوالہ جات کا انتظام', icon: ShieldCheck, to: '/knowledge-admin' }] : [];
+  const adminKnowledgeLinks = [];
   const adminMasterLinks = group === 'Admin' ? [
     { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
     { label: 'شہر', icon: Building2, to: '/masters/cities' },
-    { label: 'مادہ یادداشت', icon: BookOpen, to: '/material-memory' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...emailLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
   // Unread message count for the Messages link. Polled every 5 seconds; calling the endpoint also marks messages as delivered.

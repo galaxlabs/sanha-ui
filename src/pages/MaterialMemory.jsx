@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, XCircle, Save, RefreshCw } from 'lucide-react';
 import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory, getMaterialMemoryProgress, startMaterialMemoryBatch, redoMaterialMemory, redoAllMaterialMemoryDrafts } from '../api/frappe';
@@ -17,6 +17,9 @@ export default function MaterialMemory() {
   const [error, setError] = useState('');
   const [queryName, setQueryName] = useState('');
   const [progress, setProgress] = useState(null);
+  const editorRef = useRef(null);
+  // Opening an entry brings the editor into view (the list can be long).
+  useEffect(() => { if (editing?.name) editorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [editing?.name]);
 
   const load = () => listMaterialMemory({ status, search }).then(setRows).catch(e => setError(e.message));
   useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -116,7 +119,7 @@ export default function MaterialMemory() {
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
     {message && <p role="status" style={{ color: 'var(--brand-700)' }}>{message}</p>}
 
-    {editing && <div className="card" style={{ margin: '12px 0' }}>
+    {editing && <div ref={editorRef} className="card" style={{ margin: '12px 0', scrollMarginTop: 70, border: '2px solid var(--brand-600, #2c9f98)' }}>
       <h3 style={{ marginTop: 0 }}>{editing.material}{editing.savedAt && <span className="text-sm" style={{ color: '#15803d', marginInlineStart: 10 }}>✓ محفوظ {editing.savedAt}</span>}</h3>
       <p className="text-sm text-gray" style={{ marginTop: 0 }}>سیکھا گیا: {(editing.source_queries || '').split(',').filter(Boolean).map(name => <Link key={name} to={`/queries/${encodeURIComponent(name)}`} style={{ marginInlineEnd: 8 }}>{name}</Link>)}</p>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">قسم یا گریڈ</span><input className="form-control" value={editing.material_type || ''} onChange={e => set('material_type', e.target.value)} /></label>
