@@ -12,6 +12,7 @@ import { Spinner, EmptyState } from '../components/UI/Loaders';
 import StatusBadge from '../components/UI/StatusBadge';
 import Modal from '../components/UI/Modal';
 import SelectField from '../components/UI/SelectField';
+import ClientAccount from '../components/UI/ClientAccount';
 
 /* ─── Validation ─── */
 function validateClient(form) {
@@ -122,7 +123,7 @@ function ClientFormModal({ initial, onSave, onClose }) {
       } else {
         saved = await frappe.createClient(form);
       }
-      success(initial?.name ? 'Client updated' : 'Client created — user & permissions auto-assigned');
+      success(initial?.name ? 'Client updated' : 'کلائنٹ اور اس کا یوزر بن گیا؛ اب نیچے پاس ورڈ سیٹ کریں');
       onSave(saved);
     } catch (e) {
       showError(e.message);
@@ -368,6 +369,7 @@ function ClientDetail({ client: initClient, onBack, onEdit }) {
         </div>
       </div>
 
+      {client.name && <ClientAccount client={client.name} />}
       {client.email && <PermissionsBlock email={client.email} />}
 
       {/* State summary */}

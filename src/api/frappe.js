@@ -1158,3 +1158,39 @@ export async function previewMonthlyEmail({ client = '', body, subject } = {}) {
   const res = await request('POST', '/api/method/sanha.api.client_reminder.preview', { client, body, subject }, { cache: false });
   return res.message;
 }
+
+// Client portal account (administrators): state, repair, password with generator, details, enable/disable, reset link.
+export async function getClientAccount(client) {
+  const res = await request('GET', `/api/method/sanha.api.client_users.account?client=${encodeURIComponent(client)}`, null, { cache: false });
+  return res.message;
+}
+
+export async function repairClientAccount(client) {
+  const res = await request('POST', '/api/method/sanha.api.client_users.repair', { client }, { cache: false });
+  return res.message;
+}
+
+export async function suggestClientPassword() {
+  const res = await request('GET', '/api/method/sanha.api.client_users.suggest_password', null, { cache: false });
+  return res.message;
+}
+
+export async function checkClientPassword(password, client) {
+  const res = await request('POST', '/api/method/sanha.api.client_users.check_password', { password, client }, { cache: false });
+  return res.message;
+}
+
+export async function setClientPassword(client, password) {
+  const res = await request('POST', '/api/method/sanha.api.client_users.set_password', { client, password }, { cache: false });
+  return res.message;
+}
+
+export async function updateClientUser(client, values) {
+  const res = await request('POST', '/api/method/sanha.api.client_users.update_user', { client, ...values }, { cache: false });
+  return res.message;
+}
+
+export async function sendClientResetLink(client) {
+  const res = await request('POST', '/api/method/sanha.api.client_users.send_reset_link', { client }, { cache: false });
+  return res.message;
+}
