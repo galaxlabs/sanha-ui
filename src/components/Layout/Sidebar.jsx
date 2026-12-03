@@ -109,7 +109,10 @@ export default function Sidebar({ collapsed, onClose }) {
   const agentLinks = ['Admin', 'Evaluation', 'SB User', 'Certificate Manager'].includes(group)
     ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }, ...(group === 'Admin' ? [{ label: 'AI Agent Settings', icon: Settings, to: '/settings/ai-agent' }] : [])]
     : [];
-  const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [{ label: 'ای میل لکھیں', icon: MessageSquare, to: '/email-compose' }] : [];
+  const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [
+    ...(['Admin', 'Evaluation'].includes(group) ? [{ label: 'ای میل باکس', icon: MessageSquare, to: '/mailbox' }] : []),
+    { label: 'ای میل لکھیں', icon: MessageSquare, to: '/email-compose' },
+  ] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
   const referenceLinks = [{ label: 'حوالہ جات', icon: BookOpen, to: '/references' }];
   const assistantLinks = [{ label: 'AI اسسٹنٹ', icon: MessageSquare, to: '/assistant' }];

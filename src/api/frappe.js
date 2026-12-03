@@ -1104,3 +1104,41 @@ export async function sendPortalEmail(values) {
   const res = await request('POST', '/api/method/sanha.api.templates.send_email', values, { cache: false });
   return res.message;
 }
+
+// Mailbox: emails pulled from the configured incoming account (Admin and Evaluation).
+export async function getMailboxOverview() {
+  const res = await request('GET', '/api/method/sanha.api.mailbox.overview', null, { cache: false });
+  return res.message;
+}
+
+export async function listMailbox({ folder = 'inbox', search = '', unreadOnly = false, start = 0, limit = 50 } = {}) {
+  const params = new URLSearchParams({ folder, start: String(start), limit: String(limit), unread_only: unreadOnly ? '1' : '0' });
+  if (search) params.set('search', search);
+  const res = await request('GET', `/api/method/sanha.api.mailbox.list_messages?${params.toString()}`, null, { cache: false });
+  return res.message;
+}
+
+export async function getMailboxMessage(name, markSeen = 1) {
+  const res = await request('GET', `/api/method/sanha.api.mailbox.get_message?name=${encodeURIComponent(name)}&mark_seen=${markSeen ? 1 : 0}`, null, { cache: false });
+  return res.message;
+}
+
+export async function setMailboxSeen(name, seen) {
+  const res = await request('POST', '/api/method/sanha.api.mailbox.set_seen', { name, seen: seen ? 1 : 0 }, { cache: false });
+  return res.message;
+}
+
+export async function linkMailboxQuery(name, query) {
+  const res = await request('POST', '/api/method/sanha.api.mailbox.link_query', { name, query }, { cache: false });
+  return res.message;
+}
+
+export async function unlinkMailboxQuery(name) {
+  const res = await request('POST', '/api/method/sanha.api.mailbox.unlink_query', { name }, { cache: false });
+  return res.message;
+}
+
+export async function syncMailbox() {
+  const res = await request('POST', '/api/method/sanha.api.mailbox.sync_now', {}, { cache: false });
+  return res.message;
+}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Mail, Send, FileText } from 'lucide-react';
-import { listPortalTemplates, renderPortalTemplate, previewPortalEmail, sendPortalEmail } from '../api/frappe';
+import { listPortalTemplates, renderPortalTemplate, previewPortalEmail, sendPortalEmail, getMailboxMessage } from '../api/frappe';
 import RichTextEditor from '../components/UI/RichTextEditor';
 
 const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -29,8 +29,28 @@ export default function EmailCompose() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [replyTo, setReplyTo] = useState(''); // the mailbox email being answered
 
   useEffect(() => { listPortalTemplates('Email').then(data => { setTemplates(data.templates); setPlaceholders(data.placeholders); }).catch(e => setError(e.message)); }, []);
+  // Reply or forward from the mailbox: fill the addresses, subject and the quoted original.
+  useEffect(() => {
+    const source = params.get('reply') || params.get('forward');
+    if (!source) return;
+    const forward = !!params.get('forward');
+    getMailboxMessage(source, 0).then(mail => {
+      const quote = `<p><br></p><p dir="ltr" style="color:#6b7280">${forward ? '---------- Forwarded message ----------<br>' : ''}On ${escapeHtml(String(mail.date).slice(0, 16))}, ${escapeHtml(mail.sender_full_name || mail.sender)} &lt;${escapeHtml(mail.sender)}&gt; wrote:</p><blockquote style="margin:0 0 0 8px;padding-inline-start:10px;border-inline-start:3px solid #cbd5e1">${mail.html || ''}</blockquote>`;
+      const plainSubject = String(mail.subject || '').replace(/^\s*((re|fwd?)\s*:\s*)+/i, '');
+      setSubject(`${forward ? 'Fwd' : 'Re'}: ${plainSubject}`);
+      setBody(quote);
+      if (!forward) {
+        setReplyTo(mail.name);
+        const own = new Set(String(mail.recipients || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+        const others = params.get('all') ? String(mail.cc || '').split(',').map(s => s.trim()).filter(s => s && !own.has(s.toLowerCase())) : [];
+        setTo([mail.sender, ...others].filter(Boolean).join(', '));
+      }
+      if (mail.reference_doctype === 'Query' && mail.reference_name) setQuery(mail.reference_name);
+    }).catch(e => setError(e.message));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (params.get('query')) loadQuery(params.get('query')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const timer = setTimeout(() => { if (textOf(body)) previewPortalEmail(body, 1).then(data => setPreview(data.html)).catch(() => {}); else setPreview(''); }, 500);
@@ -96,9 +116,9 @@ export default function EmailCompose() {
     if (!window.confirm(`یہ ای میل ${to} کو بھیجی جائے گی۔ بھیجنے کے بعد واپس نہیں ہو سکتی۔ جاری رکھیں؟`)) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      const result = await sendPortalEmail({ recipients: to, cc, subject, body, is_html: 1, query: loadedQuery || query.trim() || undefined, template });
+      const result = await sendPortalEmail({ recipients: to, cc, subject, body, is_html: 1, query: loadedQuery || query.trim() || undefined, template, reply_to_message: replyTo || undefined });
       setMessage(`ای میل ${result.sent_to.join(', ')} کو بھیجنے کے لیے قطار میں لگ گئی۔ ای میل لاگ میں حالت دیکھیں۔`);
-      setSubject(''); setBody(''); setTemplate('');
+      setSubject(''); setBody(''); setTemplate(''); setReplyTo('');
     } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
 
