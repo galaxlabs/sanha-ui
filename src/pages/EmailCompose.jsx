@@ -18,6 +18,8 @@ export default function EmailCompose() {
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [preview, setPreview] = useState('');
+  const [info, setInfo] = useState(null); // the selected Query's material, client and state
+  const [rendered, setRendered] = useState(null); // the template text as last filled
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
@@ -29,22 +31,53 @@ export default function EmailCompose() {
     return () => clearTimeout(timer);
   }, [body]);
 
+  // "605" or "Query-605" becomes Query-0000000605.
+  const normalise = value => {
+    const digits = String(value || '').trim().replace(/^query-?/i, '');
+    return /^\d{1,10}$/.test(digits) ? `Query-${digits.padStart(10, '0')}` : String(value || '').trim();
+  };
+  const fillPlaceholders = (text, values) => (text || '').replace(/\{(\w+)\}/g, (match, key) => (values?.[key] ? values[key] : match));
+
   async function loadQuery(name = query, chosen = template) {
+    const id = normalise(name);
+    if (!id) return;
     setError(''); setMessage('');
     try {
-      const data = await renderPortalTemplate(chosen, name.trim());
-      setLoadedQuery(name.trim());
+      const data = await renderPortalTemplate(chosen, id);
+      setQuery(id);
+      setLoadedQuery(id);
+      setInfo(data.values || null);
       setSuggested(data.recipients || []);
       if (!to && data.recipients?.length) setTo(data.recipients.map(r => r.email).join(', '));
-      if (chosen) { setSubject(data.subject); setBody(data.body); }
-    } catch (e) { setError(e.message); }
+      if (chosen && (!rendered || (subject === rendered.subject && body === rendered.body) || (!subject && !body))) {
+        // The text is still the template's own text: fill it for this Query.
+        setSubject(data.subject); setBody(data.body); setRendered({ subject: data.subject, body: data.body });
+      } else {
+        // The text was edited by hand: only fill the {placeholders} still in it.
+        setSubject(current => fillPlaceholders(current, data.values));
+        setBody(current => fillPlaceholders(current, data.values));
+      }
+    } catch (e) { setInfo(null); setLoadedQuery(''); setError(e.message); }
   }
+
+  // Load the Query by itself once a full Query number is typed.
+  useEffect(() => {
+    const id = normalise(query);
+    if (!/^Query-\d{10}$/.test(id) || id === loadedQuery) return undefined;
+    const timer = setTimeout(() => loadQuery(id), 600);
+    return () => clearTimeout(timer);
+  }, [query]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function chooseTemplate(name) {
     setTemplate(name);
     if (!name) return;
     if ((subject || body) && !window.confirm('موجودہ متن ٹیمپلیٹ سے بدل جائے گا۔ جاری رکھیں؟')) return;
-    await loadQuery(query, name);
+    setError('');
+    try {
+      const data = await renderPortalTemplate(name, loadedQuery || normalise(query));
+      setSubject(data.subject); setBody(data.body); setRendered({ subject: data.subject, body: data.body });
+      if (data.values?.query) { setInfo(data.values); setSuggested(data.recipients || []); if (!to && data.recipients?.length) setTo(data.recipients.map(r => r.email).join(', ')); }
+    } catch (e) { setError(e.message); }
   }
 
   const addRecipient = email => setTo(current => current.split(',').map(s => s.trim()).filter(Boolean).includes(email) ? current : (current.trim() ? `${current.trim()}, ${email}` : email));
@@ -72,10 +105,16 @@ export default function EmailCompose() {
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(380px,1fr))', gap: 16, marginTop: 12 }}>
       <form className="card" onSubmit={send} style={{ display: 'grid', gap: 12 }}>
         <div style={{ display: 'flex', gap: 8, alignItems: 'end', flexWrap: 'wrap' }}>
-          <label className="text-sm" style={{ flex: '1 1 200px' }}>Query<input className="form-control" dir="ltr" value={query} onChange={e => setQuery(e.target.value)} placeholder="Query-0000013503" /></label>
+          <label className="text-sm" style={{ flex: '1 1 200px' }}>Query<input className="form-control" dir="ltr" value={query} onChange={e => setQuery(e.target.value)} placeholder="Query-0000013503 یا صرف 13503" /></label>
           <button type="button" className="btn btn-outline btn-sm" disabled={!query.trim()} onClick={() => loadQuery()}>Query لائیں</button>
           {loadedQuery && <Link className="text-sm" to={`/queries/${encodeURIComponent(loadedQuery)}`}>{loadedQuery}</Link>}
         </div>
+        {info?.query && <div className="text-sm" style={{ background: 'var(--brand-50, #f0fdfa)', border: '1px solid var(--border-color, #e5e7eb)', borderRadius: 8, padding: '8px 12px', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+          <span>خام مال: <strong dir="auto">{info.raw_material || '—'}</strong></span>
+          <span>کلائنٹ: <strong dir="auto">{info.client_name || '—'}</strong></span>
+          {info.manufacturer && <span>Manufacturer: <strong dir="auto">{info.manufacturer}</strong></span>}
+          {info.status && <span>حالت: <strong>{info.status}</strong></span>}
+        </div>}
         <label className="text-sm"><FileText size={14} /> ٹیمپلیٹ
           <select className="form-control" value={template} onChange={e => chooseTemplate(e.target.value)}>
             <option value="">— ٹیمپلیٹ کے بغیر —</option>

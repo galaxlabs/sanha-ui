@@ -70,13 +70,6 @@ export default function Login() {
           <p>Halal Certification Query Portal</p>
         </div>
 
-        {/* Redirect notice */}
-        {from !== '/dashboard' && (
-          <div style={{ background: 'rgba(56,178,172,.12)', border: '1px solid rgba(56,178,172,.35)', color: 'var(--brand-700)', padding: '9px 14px', borderRadius: 12, fontSize: '0.8rem', marginBottom: 12, textAlign: 'center' }}>
-            Please sign in to continue to <code style={{ fontSize: '0.75rem' }}>{from}</code>
-          </div>
-        )}
-
         {/* Card */}
         <div className="card">
           <h3 style={{ marginBottom: 4 }}>Welcome back</h3>
