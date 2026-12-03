@@ -27,10 +27,10 @@ const NAV_GROUPS = {
     { label: 'Dashboard',      icon: LayoutDashboard, to: '/dashboard' },
     { label: 'All Queries',    icon: FileText,         to: '/queries' },
     { label: 'Clients',        icon: Users,            to: '/clients' },
-    { label: 'علم اور حوالہ جات', icon: BookOpen,       to: '/knowledge' },
+    { label: 'Knowledge & References', icon: BookOpen, to: '/knowledge' },
     { label: 'Reports',        icon: BarChart2,        to: '/reports', children: REPORT_CHILDREN },
     { label: 'Messages',       icon: MessageSquare,    to: '/messages' },
-    { label: 'ترتیبات', icon: Settings, to: '/setup' },
+    { label: 'Settings',       icon: Settings,         to: '/setup' },
   ],
   Evaluation: [
     { label: 'Dashboard',      icon: LayoutDashboard,  to: '/dashboard' },
@@ -61,7 +61,7 @@ const NAV_GROUPS = {
         { label: 'State Charts', to: '/reports#charts' },
         { label: 'Expired Docs', to: '/reports?tab=expired' },
      ]},
-    { label: 'علم اور حوالہ جات', icon: BookOpen, to: '/knowledge' },
+    { label: 'Knowledge & References', icon: BookOpen, to: '/knowledge' },
     { label: 'Learning',      icon: BookOpen,   to: '/learning' },
     { label: 'Email Templates', icon: FileText, to: '/resources/templates' },
     { label: 'Messages',     icon: MessageSquare, to: '/messages' },
@@ -109,15 +109,13 @@ export default function Sidebar({ collapsed, onClose }) {
     ? [{ label: 'Staff AI Review', icon: Search, to: '/ai-review' }]
     : [];
   const emailLinks = ['Admin', 'Evaluation', 'SB User'].includes(group) ? [
-    { label: 'ای میل', icon: Mail, to: '/email' },
+    { label: 'Email', icon: Mail, to: '/email' },
   ] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
-  const referenceLinks = [{ label: 'علم اور حوالہ جات', icon: BookOpen, to: '/knowledge' }];
-  const assistantLinks = [{ label: 'AI اسسٹنٹ', icon: MessageSquare, to: '/assistant' }];
+  const referenceLinks = [{ label: 'Knowledge & References', icon: BookOpen, to: '/knowledge' }];
+  const assistantLinks = []; // the AI assistant is a tab inside Messages
   const adminKnowledgeLinks = [];
   const adminMasterLinks = group === 'Admin' ? [
-    { label: 'دستاویز کی اقسام', icon: List, to: '/masters/document-types' },
-    { label: 'شہر', icon: Building2, to: '/masters/cities' },
   ] : [];
   const sidebarLinks = uniqueLinks([...links, ...agentLinks, ...emailLinks, ...referenceLinks, ...assistantLinks, ...adminKnowledgeLinks, ...adminMasterLinks]);
   // Unread message count for the Messages link. Polled every 5 seconds; calling the endpoint also marks messages as delivered.

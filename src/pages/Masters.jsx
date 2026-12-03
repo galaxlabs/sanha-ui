@@ -27,8 +27,9 @@ const MASTERS = {
 };
 
 /* Administrator master list page. Reached from the sidebar's Admin group. */
-export default function Masters() {
-  const { kind } = useParams();
+export default function Masters({ kind: kindProp }) {
+  const params = useParams();
+  const kind = kindProp || params.kind;
   const master = MASTERS[kind];
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);

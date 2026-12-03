@@ -1,14 +1,20 @@
-import { Settings as SettingsIcon, Bot, ClipboardList } from 'lucide-react';
+import { Settings as SettingsIcon, Bot, ClipboardList, List, Building2 } from 'lucide-react';
 import TabsHub from '../components/UI/TabsHub';
 import Settings from './Settings';
 import ChatAgentConfig from './ChatAgentConfig';
 import QueryTypes from './QueryTypes';
+import Masters from './Masters';
 
-/* Administrators: general settings, AI settings and Query types in one place. */
+/* Administrators: all settings in one place. */
+const DocumentTypes = () => <Masters kind="document-types" />;
+const Cities = () => <Masters kind="cities" />;
+
 export default function SettingsHub() {
   return <TabsHub ariaLabel="Settings" tabs={[
-    { key: 'general', label: 'عام ترتیبات', icon: SettingsIcon, Page: Settings },
-    { key: 'ai', label: 'AI ترتیبات', icon: Bot, Page: ChatAgentConfig },
-    { key: 'query-types', label: 'Query کی اقسام', icon: ClipboardList, Page: QueryTypes },
+    { key: 'general', label: 'General', icon: SettingsIcon, Page: Settings },
+    { key: 'ai', label: 'AI Settings', icon: Bot, Page: ChatAgentConfig },
+    { key: 'query-types', label: 'Query Types', icon: ClipboardList, Page: QueryTypes },
+    { key: 'document-types', label: 'Document Types', icon: List, Page: DocumentTypes },
+    { key: 'cities', label: 'Cities', icon: Building2, Page: Cities },
   ]} />;
 }

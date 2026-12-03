@@ -9,11 +9,11 @@ import PortalTemplates from './PortalTemplates';
 
 /* All email tools in one place. Each tab is the same page as before; the tabs a person sees depend on their role. */
 const TABS = [
-  { key: 'mailbox', label: 'ای میل باکس', icon: Inbox, roles: ['admin', 'Evaluation'], Page: Mailbox },
-  { key: 'compose', label: 'ای میل لکھیں', icon: PenSquare, roles: ['admin', 'Evaluation', 'SB User'], Page: EmailCompose },
-  { key: 'log', label: 'ای میل لاگ', icon: ScrollText, roles: ['admin'], Page: EmailLog },
-  { key: 'monthly', label: 'ماہانہ ای میل', icon: CalendarClock, roles: ['admin'], Page: MonthlyEmail },
-  { key: 'templates', label: 'ٹیمپلیٹس', icon: FileText, roles: ['admin'], Page: PortalTemplates },
+  { key: 'mailbox', label: 'Mailbox', icon: Inbox, roles: ['admin', 'Evaluation'], Page: Mailbox },
+  { key: 'compose', label: 'Compose', icon: PenSquare, roles: ['admin', 'Evaluation', 'SB User'], Page: EmailCompose },
+  { key: 'log', label: 'Email Log', icon: ScrollText, roles: ['admin'], Page: EmailLog },
+  { key: 'monthly', label: 'Monthly Email', icon: CalendarClock, roles: ['admin'], Page: MonthlyEmail },
+  { key: 'templates', label: 'Templates', icon: FileText, roles: ['admin'], Page: PortalTemplates },
 ];
 
 export default function EmailHub() {

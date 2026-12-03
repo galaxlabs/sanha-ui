@@ -31,6 +31,7 @@ import Mailbox from './pages/Mailbox';
 import EmailHub from './pages/EmailHub';
 import SettingsHub from './pages/SettingsHub';
 import KnowledgeHub from './pages/KnowledgeHub';
+import MessagesHub from './pages/MessagesHub';
 import PortalTemplates from './pages/PortalTemplates';
 import MaterialMemory from './pages/MaterialMemory';
 import Chat from './pages/Chat';
@@ -175,7 +176,7 @@ function AppRoutes() {
 
       <Route path="/messages" element={
         <ProtectedRoute>
-          <AppLayout><Messages /></AppLayout>
+          <AppLayout><MessagesHub /></AppLayout>
         </ProtectedRoute>
       } />
 
