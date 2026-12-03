@@ -6,6 +6,7 @@ import ProviderProfiles from '../components/UI/ProviderProfiles';
 import EntityCleanupPanel from '../components/UI/EntityCleanupPanel';
 import NameChoicePanel from '../components/UI/NameChoicePanel';
 import WebSearchSettings from '../components/UI/WebSearchSettings';
+import AiGlossarySettings from '../components/UI/AiGlossarySettings';
 import AIUsageBar from '../components/UI/AIUsageBar';
 
 const defaults = {
@@ -46,6 +47,7 @@ export default function ChatAgentConfig() {
   return <div style={{ maxWidth: 1100, margin: '0 auto' }}><div className="page-heading"><div><h1><Bot size={24} /> AI Agent Settings</h1><p>Separate provider connections and institutional review policy.</p></div></div>
     <AIUsageBar />
     <ProviderProfiles />
+    <AiGlossarySettings />
     <WebSearchSettings />
     <EntityCleanupPanel />
     <NameChoicePanel />

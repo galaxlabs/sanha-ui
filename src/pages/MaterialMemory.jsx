@@ -50,8 +50,16 @@ export default function MaterialMemory() {
     try {
       const { name, summary, halal_points, past_requests, material_type, notes } = editing;
       await saveMaterialMemory(name, { summary, halal_points, past_requests, material_type, notes, status: nextStatus });
-      setMessage(nextStatus === 'Approved' ? 'منظور ہو گیا۔ اب AI اسے استعمال کرے گا۔' : nextStatus === 'Rejected' ? 'مسترد کر دیا گیا۔' : 'محفوظ ہو گیا۔');
-      setEditing(null);
+      const at = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+      const noteLine = (notes || '').trim() ? ` ایڈمن نوٹ بھی محفوظ ہوا ("${notes.trim().slice(0, 60)}")؛ اسے مسودے پر لاگو کرنے کے لیے "دوبارہ بنائیں" دبائیں۔` : '';
+      if (nextStatus === editing.status) {
+        // Only saved: keep the entry open so the saved text and note stay in view.
+        setEditing(current => ({ ...current, savedAt: at }));
+        setMessage(`✓ ${editing.material} محفوظ ہو گیا (${at})۔${noteLine}`);
+      } else {
+        setMessage(`${nextStatus === 'Approved' ? `✓ ${editing.material} منظور ہو گیا؛ اب AI اسے استعمال کرے گا` : `${editing.material} مسترد کر دیا گیا`} (${at})۔ یہ اب "${nextStatus === 'Approved' ? 'منظور شدہ' : 'مسترد'}" فہرست میں ہے۔`);
+        setEditing(null);
+      }
       load();
       loadProgress();
     } catch (err) {
@@ -109,13 +117,13 @@ export default function MaterialMemory() {
     {message && <p role="status" style={{ color: 'var(--brand-700)' }}>{message}</p>}
 
     {editing && <div className="card" style={{ margin: '12px 0' }}>
-      <h3 style={{ marginTop: 0 }}>{editing.material}</h3>
+      <h3 style={{ marginTop: 0 }}>{editing.material}{editing.savedAt && <span className="text-sm" style={{ color: '#15803d', marginInlineStart: 10 }}>✓ محفوظ {editing.savedAt}</span>}</h3>
       <p className="text-sm text-gray" style={{ marginTop: 0 }}>سیکھا گیا: {(editing.source_queries || '').split(',').filter(Boolean).map(name => <Link key={name} to={`/queries/${encodeURIComponent(name)}`} style={{ marginInlineEnd: 8 }}>{name}</Link>)}</p>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">قسم یا گریڈ</span><input className="form-control" value={editing.material_type || ''} onChange={e => set('material_type', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">خلاصہ</span><textarea className="form-control" dir="rtl" rows={12} style={{ fontSize: '1rem', lineHeight: 1.9, resize: 'vertical', minHeight: 260 }} value={editing.summary || ''} onChange={e => set('summary', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">حلال کے لحاظ سے اہم نکات</span><textarea className="form-control" dir="rtl" rows={10} style={{ fontSize: '1rem', lineHeight: 1.9, resize: 'vertical', minHeight: 220 }} value={editing.halal_points || ''} onChange={e => set('halal_points', e.target.value)} /></label>
       <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">کیا مانگا گیا، کس سے، اور کیا جواب ملا</span><textarea className="form-control" dir="rtl" rows={8} style={{ fontSize: '1rem', lineHeight: 1.9, resize: 'vertical', minHeight: 180 }} value={editing.past_requests || ''} onChange={e => set('past_requests', e.target.value)} /></label>
-      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">ایڈمن نوٹ</span><textarea className="form-control" dir="auto" rows={4} style={{ resize: 'vertical' }} value={editing.notes || ''} onChange={e => set('notes', e.target.value)} /></label>
+      <label style={{ display: 'block', marginBottom: 10 }}><span className="text-sm">ایڈمن نوٹ / درستی (AI اسے لازمی ہدایت مانتا ہے؛ لاگو کرنے کے لیے "دوبارہ بنائیں" دبائیں)</span><textarea className="form-control" dir="auto" rows={4} style={{ resize: 'vertical' }} value={editing.notes || ''} onChange={e => set('notes', e.target.value)} /></label>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => save('Approved')}><CheckCircle size={14} /> منظور کریں</button>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => save(editing.status)}><Save size={14} /> صرف محفوظ کریں</button>
@@ -130,7 +138,7 @@ export default function MaterialMemory() {
         <thead><tr><th>مادہ</th><th>قسم</th><th>حالت</th><th>خلاصہ</th><th>کتنی Queries</th><th>تاریخ</th></tr></thead>
         <tbody>
           {rows.map(row => <tr key={row.name}>
-            <td><button type="button" className="btn btn-ghost btn-sm" style={{ textAlign: 'start' }} onClick={() => { setEditing({ ...row }); setMessage(''); }}>{row.material}</button></td>
+            <td><button type="button" className="btn btn-ghost btn-sm" style={{ textAlign: 'start' }} onClick={() => { setEditing({ ...row }); setMessage(''); }}>{row.material}</button>{(row.notes || '').trim() && <div className="text-sm" title={row.notes} style={{ color: '#b45309' }}>📝 نوٹ: {row.notes.slice(0, 50)}{row.notes.length > 50 ? '…' : ''}</div>}</td>
             <td dir="ltr">{row.material_type || '—'}</td>
             <td style={{ color: STATUS_COLORS[row.status], fontWeight: 600 }}>{STATUS_LABELS[row.status] || row.status}</td>
             <td dir="rtl" style={{ maxWidth: 420 }}>{(row.summary || '').slice(0, 140)}{(row.summary || '').length > 140 ? '…' : ''}</td>

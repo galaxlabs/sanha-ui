@@ -7,19 +7,20 @@ export default function WebSearchSettings() {
   const [state, setState] = useState(null);
   const [enabled, setEnabled] = useState(false);
   const [limit, setLimit] = useState(50);
+  const [domains, setDomains] = useState('');
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const apply = data => { setState(data); setEnabled(!!data.enabled); setLimit(data.daily_limit || 50); };
+  const apply = data => { setState(data); setEnabled(!!data.enabled); setLimit(data.daily_limit || 50); setDomains(data.domains || ''); };
   useEffect(() => { getWebSearchSettings().then(apply).catch(e => setError(e.message)); }, []);
 
   async function save(event) {
     event.preventDefault();
     setBusy(true); setError(''); setMessage('');
     try {
-      apply(await saveWebSearchSettings({ enabled: enabled ? 1 : 0, daily_limit: limit, api_key: key }));
+      apply(await saveWebSearchSettings({ enabled: enabled ? 1 : 0, daily_limit: limit, api_key: key, domains }));
       setKey('');
       setMessage('محفوظ ہو گیا۔');
     } catch (err) {
@@ -38,6 +39,10 @@ export default function WebSearchSettings() {
     <form onSubmit={save} style={{ display: 'grid', gap: 10, maxWidth: 520 }}>
       <label><span className="text-sm">Tavily API key (نئی key ڈالنے پر ہی بدلے گی)</span>
         <input className="form-control" type="password" autoComplete="new-password" dir="ltr" value={key} onChange={e => setKey(e.target.value)} placeholder={state?.key_saved ? '•••••••• (محفوظ ہے)' : 'tvly-...'} />
+      </label>
+      <label><span className="text-sm">صرف ان سائٹس پر تلاش (ہر سطر میں ایک؛ تحقیق، ریگولیٹر، حلال اور OIC ذرائع)</span>
+        <textarea className="form-control" dir="ltr" rows={8} style={{ fontFamily: 'monospace', fontSize: '0.85rem' }} value={domains} onChange={e => setDomains(e.target.value)} />
+        <small className="text-gray">ان کے علاوہ کسی سائٹ کا نتیجہ نہیں آئے گا۔ خالی چھوڑ کر محفوظ کریں تو پہلے سے طے شدہ فہرست لاگو ہوگی۔</small>
       </label>
       <label><span className="text-sm">روزانہ زیادہ سے زیادہ تلاشیں</span>
         <input className="form-control" type="number" min={0} max={1000} value={limit} onChange={e => setLimit(Number(e.target.value))} />

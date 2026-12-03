@@ -1194,3 +1194,14 @@ export async function sendClientResetLink(client) {
   const res = await request('POST', '/api/method/sanha.api.client_users.send_reset_link', { client }, { cache: false });
   return res.message;
 }
+
+// SANHA terminology used by every AI text (administrators).
+export async function getAiGlossary() {
+  const res = await request('GET', '/api/method/sanha.api.ai_terms.get_glossary', null, { cache: false });
+  return res.message;
+}
+
+export async function saveAiGlossary(glossary, reset = false) {
+  const res = await request('POST', '/api/method/sanha.api.ai_terms.save_glossary', { glossary, reset: reset ? 1 : 0 }, { cache: false });
+  return res.message;
+}
