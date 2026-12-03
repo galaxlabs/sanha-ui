@@ -1095,8 +1095,8 @@ export async function renderPortalTemplate(template = '', query = '', client = '
   return res.message;
 }
 
-export async function previewPortalEmail(body) {
-  const res = await request('POST', '/api/method/sanha.api.templates.preview_email', { body }, { cache: false });
+export async function previewPortalEmail(body, isHtml = 0) {
+  const res = await request('POST', '/api/method/sanha.api.templates.preview_email', { body, is_html: isHtml ? 1 : 0 }, { cache: false });
   return res.message;
 }
 

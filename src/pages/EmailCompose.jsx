@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Mail, Send, FileText } from 'lucide-react';
 import { listPortalTemplates, renderPortalTemplate, previewPortalEmail, sendPortalEmail } from '../api/frappe';
+import RichTextEditor from '../components/UI/RichTextEditor';
+
+const escapeHtml = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Template text is plain: blank lines become paragraphs, single line breaks stay.
+const toHtml = plain => String(plain || '').split(/\n\s*\n/).filter(part => part.trim()).map(part => `<p dir="auto">${escapeHtml(part).replace(/\n/g, '<br>')}</p>`).join('');
+const textOf = html => String(html || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* Write an email from the portal: choose a Query, a template, recipients; edit; preview in the SANHA layout; send.
    The email is saved on the Query (history, email log, material memory). */
@@ -27,7 +33,7 @@ export default function EmailCompose() {
   useEffect(() => { listPortalTemplates('Email').then(data => { setTemplates(data.templates); setPlaceholders(data.placeholders); }).catch(e => setError(e.message)); }, []);
   useEffect(() => { if (params.get('query')) loadQuery(params.get('query')); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    const timer = setTimeout(() => { if (body.trim()) previewPortalEmail(body).then(data => setPreview(data.html)).catch(() => {}); else setPreview(''); }, 500);
+    const timer = setTimeout(() => { if (textOf(body)) previewPortalEmail(body, 1).then(data => setPreview(data.html)).catch(() => {}); else setPreview(''); }, 500);
     return () => clearTimeout(timer);
   }, [body]);
 
@@ -36,7 +42,7 @@ export default function EmailCompose() {
     const digits = String(value || '').trim().replace(/^query-?/i, '');
     return /^\d{1,10}$/.test(digits) ? `Query-${digits.padStart(10, '0')}` : String(value || '').trim();
   };
-  const fillPlaceholders = (text, values) => (text || '').replace(/\{(\w+)\}/g, (match, key) => (values?.[key] ? values[key] : match));
+  const fillPlaceholders = (text, values, html = false) => (text || '').replace(/\{(\w+)\}/g, (match, key) => (values?.[key] ? (html ? escapeHtml(values[key]) : values[key]) : match));
 
   async function loadQuery(name = query, chosen = template) {
     const id = normalise(name);
@@ -51,11 +57,12 @@ export default function EmailCompose() {
       if (!to && data.recipients?.length) setTo(data.recipients.map(r => r.email).join(', '));
       if (chosen && (!rendered || (subject === rendered.subject && body === rendered.body) || (!subject && !body))) {
         // The text is still the template's own text: fill it for this Query.
-        setSubject(data.subject); setBody(data.body); setRendered({ subject: data.subject, body: data.body });
+        const html = toHtml(data.body);
+        setSubject(data.subject); setBody(html); setRendered({ subject: data.subject, body: html });
       } else {
         // The text was edited by hand: only fill the {placeholders} still in it.
         setSubject(current => fillPlaceholders(current, data.values));
-        setBody(current => fillPlaceholders(current, data.values));
+        setBody(current => fillPlaceholders(current, data.values, true));
       }
     } catch (e) { setInfo(null); setLoadedQuery(''); setError(e.message); }
   }
@@ -71,11 +78,12 @@ export default function EmailCompose() {
   async function chooseTemplate(name) {
     setTemplate(name);
     if (!name) return;
-    if ((subject || body) && !window.confirm('موجودہ متن ٹیمپلیٹ سے بدل جائے گا۔ جاری رکھیں؟')) return;
+    if ((subject || textOf(body)) && !window.confirm('موجودہ متن ٹیمپلیٹ سے بدل جائے گا۔ جاری رکھیں؟')) return;
     setError('');
     try {
       const data = await renderPortalTemplate(name, loadedQuery || normalise(query));
-      setSubject(data.subject); setBody(data.body); setRendered({ subject: data.subject, body: data.body });
+      const html = toHtml(data.body);
+      setSubject(data.subject); setBody(html); setRendered({ subject: data.subject, body: html });
       if (data.values?.query) { setInfo(data.values); setSuggested(data.recipients || []); if (!to && data.recipients?.length) setTo(data.recipients.map(r => r.email).join(', ')); }
     } catch (e) { setError(e.message); }
   }
@@ -88,7 +96,7 @@ export default function EmailCompose() {
     if (!window.confirm(`یہ ای میل ${to} کو بھیجی جائے گی۔ بھیجنے کے بعد واپس نہیں ہو سکتی۔ جاری رکھیں؟`)) return;
     setBusy(true); setError(''); setMessage('');
     try {
-      const result = await sendPortalEmail({ recipients: to, cc, subject, body, query: loadedQuery || query.trim() || undefined, template });
+      const result = await sendPortalEmail({ recipients: to, cc, subject, body, is_html: 1, query: loadedQuery || query.trim() || undefined, template });
       setMessage(`ای میل ${result.sent_to.join(', ')} کو بھیجنے کے لیے قطار میں لگ گئی۔ ای میل لاگ میں حالت دیکھیں۔`);
       setSubject(''); setBody(''); setTemplate('');
     } catch (e) { setError(e.message); } finally { setBusy(false); }
@@ -97,7 +105,7 @@ export default function EmailCompose() {
   return <div className="page-body" style={{ maxWidth: 1200, margin: '0 auto' }}>
     <div className="page-header">
       <h1 style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center' }}><Mail size={22} /> ای میل لکھیں</h1>
-      <p className="text-sm text-gray" style={{ margin: 0 }}>Query منتخب کریں، ٹیمپلیٹ چنیں، متن میں ترمیم کریں اور بھیجیں۔ ای میل SANHA کے ڈیزائن میں جاتی ہے، Query کی تاریخ اور ای میل لاگ میں محفوظ رہتی ہے۔ جواب karachi@sanha.org.pk پر آئے گا۔</p>
+      <p className="text-sm text-gray" style={{ margin: 0 }}>عام ای میل کے لیے Query اور ٹیمپلیٹ ضروری نہیں: صرف پتہ، موضوع اور متن لکھیں۔ Query کے بارے میں ای میل کے لیے Query منتخب کریں، ٹیمپلیٹ چنیں، متن میں ترمیم کریں اور بھیجیں۔ ای میل SANHA کے ڈیزائن میں جاتی ہے، Query کی تاریخ اور ای میل لاگ میں محفوظ رہتی ہے۔ جواب karachi@sanha.org.pk پر آئے گا۔</p>
     </div>
     {error && <p role="alert" style={{ color: '#c53030' }}>{error}</p>}
     {message && <p role="status" style={{ color: '#15803d' }}>{message} <Link to="/email-log">ای میل لاگ</Link></p>}
@@ -125,12 +133,12 @@ export default function EmailCompose() {
         {suggested.length > 0 && <div className="text-sm" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>تجویز: {suggested.map(r => <button key={r.email} type="button" className="btn btn-ghost btn-sm" onClick={() => addRecipient(r.email)} title={r.label}>{r.email} ({r.label})</button>)}</div>}
         <label className="text-sm">CC (اختیاری)<input className="form-control" dir="ltr" value={cc} onChange={e => setCc(e.target.value)} /></label>
         <label className="text-sm">موضوع<input className="form-control" dir="auto" required value={subject} onChange={e => setSubject(e.target.value)} /></label>
-        <label className="text-sm">متن
-          <textarea className="form-control" dir="auto" required rows={18} style={{ fontSize: '1rem', lineHeight: 1.9, resize: 'vertical', minHeight: 360 }} value={body} onChange={e => setBody(e.target.value)} />
-        </label>
+        <div className="text-sm" style={{ display: 'grid', gap: 4 }}>متن (ٹیمپلیٹ کے بغیر عام ای میل بھی یہیں لکھیں)
+          <RichTextEditor value={body} onChange={setBody} placeholder="یہاں ای میل لکھیں…" />
+        </div>
         {unfilled.length > 0 && <p className="text-sm" style={{ color: '#b45309', margin: 0 }}>یہ خانے ابھی نہیں بھرے: {unfilled.map(name => `{${name}}`).join(' ')} — Query لائیں یا متن میں خود لکھیں۔</p>}
         <small className="text-gray">دستیاب خانے: {Object.entries(placeholders).map(([key, label]) => `{${key}} ${label}`).join(' · ')}</small>
-        <div><button type="submit" className="btn btn-primary" disabled={busy || !to.trim() || !subject.trim() || !body.trim() || unfilled.length > 0}><Send size={16} /> بھیجیں</button></div>
+        <div><button type="submit" className="btn btn-primary" disabled={busy || !to.trim() || !subject.trim() || !textOf(body) || unfilled.length > 0}><Send size={16} /> بھیجیں</button></div>
       </form>
       <section className="card" style={{ display: 'grid', gap: 8, alignContent: 'start' }}>
         <h3 style={{ margin: 0 }}>نمونہ (جیسی ای میل جائے گی)</h3>
