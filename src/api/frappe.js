@@ -1205,3 +1205,9 @@ export async function saveAiGlossary(glossary, reset = false) {
   const res = await request('POST', '/api/method/sanha.api.ai_terms.save_glossary', { glossary, reset: reset ? 1 : 0 }, { cache: false });
   return res.message;
 }
+
+// Today's AI use per agent, and which connection each agent uses first (administrators).
+export async function getAgentUsage() {
+  const res = await request('GET', '/api/method/sanha.api.ai_providers.agent_usage', null, { cache: false });
+  return res.message;
+}
