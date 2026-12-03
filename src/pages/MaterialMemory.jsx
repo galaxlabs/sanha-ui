@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle, XCircle, Save, RefreshCw } from 'lucide-react';
-import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory, getMaterialMemoryProgress, startMaterialMemoryBatch } from '../api/frappe';
+import { listMaterialMemory, saveMaterialMemory, generateMaterialMemory, getMaterialMemoryProgress, startMaterialMemoryBatch, redoMaterialMemory, redoAllMaterialMemoryDrafts } from '../api/frappe';
 
 const STATUS_LABELS = { Draft: 'مسودہ', Approved: 'منظور شدہ', Rejected: 'مسترد' };
 const STATUS_COLORS = { Draft: '#b45309', Approved: '#15803d', Rejected: '#6b7280' };
@@ -22,6 +22,22 @@ export default function MaterialMemory() {
   useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
   const loadProgress = () => getMaterialMemoryProgress().then(setProgress).catch(() => {});
   useEffect(() => { loadProgress(); }, []);
+
+  async function redo() {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const result = await redoMaterialMemory(editing.name);
+      setMessage(result.status === 'drafted' ? 'مسودہ نئے سرے سے بن گیا۔ دوبارہ کھول کر پڑھیں۔' : 'مسودہ نہیں بن سکا۔');
+      setEditing(null); load();
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+
+  async function redoAll() {
+    if (!window.confirm('تمام موجودہ مسودے نئے سرے سے بنیں گے (منظور شدہ نہیں بدلیں گے)۔ جاری رکھیں؟')) return;
+    setBusy(true); setError(''); setMessage('');
+    try { const result = await redoAllMaterialMemoryDrafts(); setMessage(`${result.queued} مسودے پس منظر میں نئے سرے سے بن رہے ہیں۔ چند منٹ بعد فہرست تازہ کریں۔`); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
 
   async function batch() {
     setBusy(true); setError(''); setMessage('');
@@ -74,6 +90,7 @@ export default function MaterialMemory() {
       <span className="text-sm">مسودے: <strong>{progress.counts?.Draft || 0}</strong> · منظور: <strong>{progress.counts?.Approved || 0}</strong> · مسترد: <strong>{progress.counts?.Rejected || 0}</strong></span>
       <span className="text-sm text-gray">پرانے فیصلوں سے روزانہ {progress.per_day} مادوں کے مسودے خود بنتے ہیں{progress.last_batch ? ` · آخری بار ${String(progress.last_batch.at).slice(0, 16)}: ${progress.last_batch.drafted ?? progress.last_batch.count}` : ''}</span>
       <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={batch}>ابھی 10 مزید بنائیں</button>
+      {(progress.counts?.Draft || 0) > 0 && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={redoAll}>تمام مسودے دوبارہ بنائیں</button>}
     </div>}
 
     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '12px 0', alignItems: 'center' }}>
@@ -103,6 +120,7 @@ export default function MaterialMemory() {
         <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => save('Approved')}><CheckCircle size={14} /> منظور کریں</button>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => save(editing.status)}><Save size={14} /> صرف محفوظ کریں</button>
         <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => save('Rejected')}><XCircle size={14} /> مسترد کریں</button>
+        {editing.status === 'Draft' && <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={redo}><RefreshCw size={14} /> دوبارہ بنائیں</button>}
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(null)}>بند کریں</button>
       </div>
     </div>}

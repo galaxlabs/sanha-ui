@@ -124,6 +124,16 @@ export async function getMaterialMemoryProgress() {
   return res.message;
 }
 
+export async function redoMaterialMemory(name) {
+  const res = await request('POST', '/api/method/sanha.api.material_memory.admin_redo', { name }, { cache: false });
+  return res.message;
+}
+
+export async function redoAllMaterialMemoryDrafts() {
+  const res = await request('POST', '/api/method/sanha.api.material_memory.admin_redo_all_drafts', {}, { cache: false });
+  return res.message;
+}
+
 export async function startMaterialMemoryBatch(limit = 10) {
   const res = await request('POST', '/api/method/sanha.api.material_memory.admin_backfill', { limit }, { cache: false });
   return res.message;
