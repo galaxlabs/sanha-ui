@@ -85,6 +85,8 @@ export default function QueryForm() {
   const { success, error: showError } = useToast();
 
   const [doc, setDoc] = useState({ ...BLANK_DOC });
+  // Outlook from the client AI check; the checklist softens "Ready to submit" when the AI warns.
+  const [aiOutlook, setAiOutlook] = useState('');
   const savedSignature = useRef(null);
   const savedChildren = useRef(null);
   const liveRecord = useLiveRecord('Query', name);
@@ -682,6 +684,7 @@ export default function QueryForm() {
             <div className="form-group">
               <label className="form-label">Supplier Email / Phone</label>
               <input className="form-control" type="text" value={doc.supplier_contact || ''} onChange={e => set('supplier_contact', e.target.value)} placeholder="supplier@company.com or +92 21 1234567" disabled={!canEdit} />
+              <small className="text-xs text-gray" style={{ display: 'block', marginTop: 4 }}>Only an email address or a contact number. · یہاں صرف ای میل یا رابطہ نمبر لکھیں۔</small>
             </div>
           </div>
         </div>
@@ -704,14 +707,15 @@ export default function QueryForm() {
             <div className="form-group">
               <label className="form-label">Manufacturer Email / Phone</label>
               <input className="form-control" type="text" value={doc.manufacturer_contact || ''} onChange={e => set('manufacturer_contact', e.target.value)} placeholder="mfr@company.com or +92 21 1234567" disabled={!canEdit} />
+              <small className="text-xs text-gray" style={{ display: 'block', marginTop: 4 }}>Only an email address or a contact number. · یہاں صرف ای میل یا رابطہ نمبر لکھیں۔</small>
             </div>
           </div>
         </div>
 
         {/* What this Query Type needs and what is still missing (while the client can still change the query). */}
-        {(canEdit || canAppendDocuments) && <QueryChecklist doc={doc} onUseName={canEdit ? (field, value) => set(field, value) : null} />}
+        {(canEdit || canAppendDocuments) && <QueryChecklist doc={doc} aiOutlook={isClient ? aiOutlook : ''} onUseName={canEdit ? (field, value) => set(field, value) : null} />}
         {/* Client-level AI reading of the client's own documents (never staff notes or halal opinions). */}
-        {!isNew && doc.name && isClient && <ClientAICheck key={`${doc.name}:${doc.modified}`} doc={doc} />}
+        {!isNew && doc.name && isClient && <ClientAICheck key={`${doc.name}:${doc.modified}`} doc={doc} onOutlook={setAiOutlook} />}
 
         {/* Section 4: Documents */}
         <div className="card mb-4">

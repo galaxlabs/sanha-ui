@@ -10,7 +10,7 @@ const LOOK = {
 
 /* Live checklist for the Query on screen: documents its Query Type needs, what is missing, expiry problems.
    Rule-based (set by SANHA in Settings > Query Types), so it is free and never gives a halal opinion. */
-export default function QueryChecklist({ doc, onUseName = null }) {
+export default function QueryChecklist({ doc, onUseName = null, aiOutlook = '' }) {
   const [result, setResult] = useState(null);
   const values = {
     query_types: doc.query_types || '', raw_material: doc.raw_material || '', manufacturer: doc.manufacturer || '',
@@ -26,10 +26,11 @@ export default function QueryChecklist({ doc, onUseName = null }) {
   }, [key]);
 
   if (!result) return null;
+  const aiWarns = ['may_need_more', 'likely_return'].includes(aiOutlook);
   return <section className="card" style={{ margin: '12px 0', borderLeft: `4px solid ${result.ready ? '#15803d' : '#b45309'}`, display: 'grid', gap: 8 }} aria-live="polite">
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
       <h3 style={{ margin: 0, display: 'flex', gap: 8, alignItems: 'center', fontSize: 16 }}><ClipboardCheck size={18} /> Checklist{result.query_type ? ` — ${result.query_type}` : ''}</h3>
-      <strong style={{ color: result.ready ? '#15803d' : '#b45309', fontSize: 14 }}>{result.next_step}</strong>
+      <strong style={{ color: result.ready && !aiWarns ? '#15803d' : '#b45309', fontSize: 14 }}>{result.ready && aiWarns ? 'Can be submitted — but see the AI check below: the documents may not be enough.' : result.next_step}</strong>
     </div>
     {result.guidance && <p className="text-sm" style={{ margin: 0 }}>{result.guidance}</p>}
     {result.documents.length > 0 && <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>

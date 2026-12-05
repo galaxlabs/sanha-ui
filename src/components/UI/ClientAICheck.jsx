@@ -11,7 +11,7 @@ const KIND = { ok: [CheckCircle2, '#15803d'], problem: [XCircle, '#c53030'], dat
 
 /* Reads the client's own saved documents with AI and says, at the client's level, what is missing or wrong,
    whether the query may come back, and offers a ready request email to the manufacturer or supplier. */
-export default function ClientAICheck({ doc }) {
+export default function ClientAICheck({ doc, onOutlook = null }) {
   const [result, setResult] = useState(null);
   const [phase, setPhase] = useState('loading'); // loading | working | done | idle | failed
   const [note, setNote] = useState('');
@@ -19,6 +19,9 @@ export default function ClientAICheck({ doc }) {
   const [email, setEmail] = useState(null);
   const [copied, setCopied] = useState('');
   const timer = useRef(null);
+
+  // Tell the form what the AI concluded, so the checklist does not say "Ready" while the AI warns.
+  useEffect(() => { onOutlook?.(phase === 'done' ? result?.outlook || '' : ''); }, [phase, result, onOutlook]);
 
   const poll = token => {
     timer.current = setTimeout(async () => {
