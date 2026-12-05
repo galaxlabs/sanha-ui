@@ -47,7 +47,7 @@ export default function ClientAICheck({ doc }) {
       if (!live) return;
       if (reply?.result) { setResult(reply.result); setPhase('done'); }
       // Read new or changed documents automatically only while the client is still preparing the query.
-      else if (['Draft', 'Returned', ''].includes(doc.workflow_state || '') && (doc.documents || []).some(row => row.attachment)) start(false);
+      else if (['Draft', 'Returned', ''].includes(doc.workflow_state || '') && doc.raw_material && doc.query_types) start(false);
       else setPhase('idle');
     }).catch(() => live && setPhase('idle'));
     return () => { live = false; clearTimeout(timer.current); };
@@ -64,6 +64,8 @@ export default function ClientAICheck({ doc }) {
 
   const outlook = OUTLOOK[result?.outlook] || null;
   const items = result?.request_items || [];
+  const neededMissing = (result?.documents_needed || []).filter(d => !d.attached);
+  const canEmail = items.length > 0 || neededMissing.length > 0;
 
   return <section className="card" style={{ margin: '12px 0', display: 'grid', gap: 10, borderLeft: '4px solid #7c3aed' }} aria-live="polite">
     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -74,7 +76,7 @@ export default function ClientAICheck({ doc }) {
 
     {phase === 'loading' && <p className="text-sm text-gray" style={{ margin: 0 }}>Loading…</p>}
     {phase === 'working' && <p className="text-sm" style={{ margin: 0 }}>Reading your documents… this can take up to a minute.</p>}
-    {phase === 'idle' && <p className="text-sm text-gray" style={{ margin: 0 }}>{note || 'Attach and save your documents; the AI will read them and tell you if anything is missing.'}</p>}
+    {phase === 'idle' && <p className="text-sm text-gray" style={{ margin: 0 }}>{note || 'Enter the raw material and Query Type and save; the AI will say which documents it needs and read the ones you attach.'}</p>}
     {phase === 'failed' && <p className="text-sm" role="alert" style={{ margin: 0, color: '#c53030' }}>{result?.error || note || 'The AI check could not be completed.'}</p>}
 
     {phase === 'done' && result && <>
@@ -88,13 +90,24 @@ export default function ClientAICheck({ doc }) {
       {(result.date_facts || []).length > 0 && <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
         {result.date_facts.map((text, i) => <li key={i} className="text-sm" style={{ display: 'flex', gap: 6, color: '#b45309' }}><AlertTriangle size={14} style={{ flex: 'none', marginTop: 3 }} /><span>{text}</span></li>)}
       </ul>}
+      {(result.documents_needed || []).length > 0 && <div className="text-sm" style={{ display: 'grid', gap: 4 }}>
+        <strong>Documents this raw material may need:</strong>
+        <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 3 }}>{result.documents_needed.map((d, i) => <li key={i} style={{ display: 'flex', gap: 6 }}>
+          {d.attached ? <CheckCircle2 size={14} color="#15803d" style={{ flex: 'none', marginTop: 3 }} /> : <XCircle size={14} color="#c53030" style={{ flex: 'none', marginTop: 3 }} />}
+          <span><b>{d.document}</b>{d.reason ? ` — ${d.reason}` : ''}</span>
+        </li>)}</ul>
+      </div>}
+      {['may_need_more', 'likely_return'].includes(result.outlook) && ['Draft', 'Returned', ''].includes(doc.workflow_state || '') && <div className="text-sm" style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 8, padding: '8px 12px' }}>
+        The attached documents may not be enough, and SANHA may return this query to ask for more information.
+        You can add the documents above first, or, if you still want to send it now, use <b>Save and Submit</b>.
+      </div>}
       {items.length > 0 && <div className="text-sm" style={{ display: 'grid', gap: 4 }}>
         <strong>You may need to obtain:</strong>
         <ul style={{ margin: 0, paddingInlineStart: 18 }}>{items.map((r, i) => <li key={i}>{r.item} <span className="text-gray">(from the {r.ask_from})</span></li>)}</ul>
       </div>}
       <p className="text-xs text-gray" style={{ margin: 0 }}>Documents read: {result.documents_read}/{result.documents_total} · checked {String(result.checked_at || '').slice(0, 16)}</p>
 
-      {items.length > 0 && askEmail === null && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', background: '#f5f3ff', borderRadius: 8, padding: '8px 12px' }}>
+      {canEmail && askEmail === null && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', background: '#f5f3ff', borderRadius: 8, padding: '8px 12px' }}>
         <span className="text-sm">Shall I write an email to request this information?</span>
         <button type="button" className="btn btn-primary btn-sm" onClick={() => setAskEmail(true)}>Yes</button>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => setAskEmail(false)}>No</button>
