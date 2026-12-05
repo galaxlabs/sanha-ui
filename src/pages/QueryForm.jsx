@@ -504,7 +504,7 @@ export default function QueryForm() {
         <div dir="rtl" style={{ textAlign: 'right' }}>
           <strong>Query کیسے بھریں</strong>
           <ul style={{ margin: '6px 0', paddingInlineStart: 20 }}>
-            <li>نامکمل Query "محفوظ کریں" سے رکھ لیں اور بعد میں مکمل کریں۔ تمام ضروری خانے اور دستاویزات مکمل ہونے پر Query جانچ کے لیے آگے بھیج دی جاتی ہے۔</li>
+            <li>نامکمل Query "محفوظ کریں" سے رکھ لیں اور بعد میں مکمل کریں۔ جب تمام ضروری خانے اور دستاویزات مکمل ہو جائیں تو "Save and Submit" دبائیں؛ اس کے بغیر Query خود جانچ کے لیے نہیں جاتی۔</li>
             <li><strong>Manufacturer:</strong> اس کمپنی کا پورا نام لکھیں جو یہ خام مال <strong>بناتی</strong> ہے، بالکل ویسا جیسا اس کے حلال سرٹیفیکیٹ یا MSDS پر لکھا ہے۔</li>
             <li><strong>Supplier:</strong> اس کمپنی کا پورا نام لکھیں جس سے آپ یہ خام مال <strong>خریدتے</strong> ہیں۔ اگر آپ براہِ راست Manufacturer سے خریدتے ہیں تو یہاں بھی وہی نام لکھیں۔</li>
             <li>مختصر نام، صرف شہر، یا "N/A" نہ لکھیں؛ ایک کمپنی کا نام ہر Query میں ایک ہی ہجے سے لکھیں۔</li>
@@ -513,7 +513,7 @@ export default function QueryForm() {
         <div dir="ltr" style={{ textAlign: 'left', borderTop: '1px dashed var(--border-color, #cbd5e1)', paddingTop: 8 }}>
           <strong>How to fill in a Query</strong>
           <ul style={{ margin: '6px 0', paddingInlineStart: 20 }}>
-            <li>Save an incomplete Query and finish it later. Once all required fields and documents are complete, the Query is sent on for evaluation.</li>
+            <li>Save an incomplete Query and finish it later. When all required fields and documents are complete, press "Save and Submit"; a Query is never submitted automatically.</li>
             <li><strong>Manufacturer:</strong> the full name of the company that <strong>makes</strong> the material, exactly as written on its halal certificate or MSDS.</li>
             <li><strong>Supplier:</strong> the full name of the company you <strong>buy</strong> it from. If you buy directly from the manufacturer, write the same name here.</li>
             <li>Do not use short names, a city only, or "N/A"; spell a company the same way in every Query.</li>
