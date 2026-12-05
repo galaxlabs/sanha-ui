@@ -14,7 +14,7 @@ export default function QueryChecklist({ doc, onUseName = null }) {
   const [result, setResult] = useState(null);
   const values = {
     query_types: doc.query_types || '', raw_material: doc.raw_material || '', manufacturer: doc.manufacturer || '',
-    supplier: doc.supplier || '', workflow_state: doc.workflow_state || 'Draft',
+    supplier: doc.supplier || '', manufacturer_contact: doc.manufacturer_contact || '', supplier_contact: doc.supplier_contact || '', workflow_state: doc.workflow_state || 'Draft',
     documents: (doc.documents || []).map(row => ({ documents: row.documents || '', attachment: row.attachment || '', issue_date: row.issue_date || '', expiry_date: row.expiry_date || '' })),
   };
   const key = JSON.stringify(values);
@@ -43,7 +43,7 @@ export default function QueryChecklist({ doc, onUseName = null }) {
     </ul>}
     {onUseName && (result.names || []).filter(n => n.suggestion).map(n => <div key={n.field} className="text-sm" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <button type="button" className="btn btn-outline btn-sm" onClick={() => onUseName(n.field, n.suggestion)}>Use “{n.suggestion}”</button>
-      <span className="text-gray">as the {n.field === 'raw_material' ? 'raw material' : n.field} name</span>
+      <span className="text-gray">as the {{ raw_material: 'raw material name', manufacturer: 'manufacturer name', supplier: 'supplier name', manufacturer_contact: 'manufacturer email', supplier_contact: 'supplier email' }[n.field] || n.field}</span>
     </div>)}
     {result.ready && result.items.length === 0 && <p className="text-sm" style={{ margin: 0, color: '#15803d' }}><CheckCircle2 size={14} /> Everything needed is in place.</p>}
   </section>;

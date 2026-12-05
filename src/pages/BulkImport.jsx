@@ -79,7 +79,7 @@ export default function BulkImport() {
         <ul className="text-sm" style={{ margin: 0, paddingInlineStart: 18, lineHeight: 1.7 }}>
           <li><b>Raw Material</b> and <b>Query Type</b> are required.</li>
           <li>Write manufacturer and supplier names exactly as on their certificates.</li>
-          <li>Leave Supplier empty if you buy directly from the manufacturer.</li>
+          <li>If you buy directly from the manufacturer, write the manufacturer's name as Supplier too.</li>
           <li>Up to 300 rows per file.</li>
         </ul>
       </section>
