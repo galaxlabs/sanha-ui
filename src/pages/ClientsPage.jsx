@@ -123,7 +123,7 @@ function ClientFormModal({ initial, onSave, onClose }) {
       } else {
         saved = await frappe.createClient(form);
       }
-      success(initial?.name ? 'Client updated' : `کلائنٹ اور اس کا یوزر بن گیا۔ یوزر نیم: ${String(form.email || '').trim().toLowerCase()} — اب نیچے پاس ورڈ سیٹ کریں`);
+      success(initial?.name ? 'Client updated' : 'کلائنٹ اور اس کا یوزر بن گیا۔ یوزر نیم "Username" والے خانے میں دیکھیں؛ اب نیچے پاس ورڈ سیٹ کریں');
       onSave(saved);
     } catch (e) {
       showError(e.message);
@@ -146,7 +146,7 @@ function ClientFormModal({ initial, onSave, onClose }) {
             <Field label="Email" name="email" type="email" required {...fp} />
             <div className="form-group">
               <label className="form-label">Username</label>
-              <input className="form-control" dir="ltr" readOnly value={initial?.username || (form.email ? String(form.email).trim().toLowerCase() : '')} placeholder="Set from the email when saved" style={{ background: '#f8fafc', color: '#475569' }} />
+              <input className="form-control" dir="ltr" readOnly value={initial?.username || ''} placeholder="Created automatically when saved" style={{ background: '#f8fafc', color: '#475569' }} />
             </div>
             <Field label="Business Name" name="business_name" required {...fp} />
             <Field label="Client Code" name="client_code" required {...fp} />
@@ -350,11 +350,15 @@ function ClientDetail({ client: initClient, onBack, onEdit }) {
       </div>
 
       {/* Info grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 16 }}>
+        <div className="card">
+          <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Username</div>
+          <div dir="ltr" style={{ fontWeight: 700, fontSize: '1rem', fontFamily: 'monospace' }}>{client.username || '—'}</div>
+          <div style={{ fontSize: '0.75rem', color: '#64748b', marginTop: 4 }}>Portal login (the email also works)</div>
+        </div>
         <div className="card">
           <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Contact</div>
           <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{client.email || '—'}</div>
-          <div style={{ fontSize: '0.8rem', marginTop: 4 }}>Username: <b dir="ltr" style={{ fontFamily: 'monospace' }}>{client.username || '—'}</b></div>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 4 }}>{[client.contact_no, client.telephone].filter(Boolean).join(' / ') || '—'}</div>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>{client.contact_person || ''}</div>
         </div>
