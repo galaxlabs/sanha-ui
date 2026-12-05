@@ -144,6 +144,10 @@ function ClientFormModal({ initial, onSave, onClose }) {
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 20px' }}>
             <Field label="Client Name" name="client_name" required {...fp} />
             <Field label="Email" name="email" type="email" required {...fp} />
+            <div className="form-group">
+              <label className="form-label">Username</label>
+              <input className="form-control" dir="ltr" readOnly value={initial?.username || (form.email ? String(form.email).trim().toLowerCase() : '')} placeholder="Set from the email when saved" style={{ background: '#f8fafc', color: '#475569' }} />
+            </div>
             <Field label="Business Name" name="business_name" required {...fp} />
             <Field label="Client Code" name="client_code" required {...fp} />
             <Field label="Contact Person" name="contact_person" {...fp} />
@@ -350,6 +354,7 @@ function ClientDetail({ client: initClient, onBack, onEdit }) {
         <div className="card">
           <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>Contact</div>
           <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{client.email || '—'}</div>
+          <div style={{ fontSize: '0.8rem', marginTop: 4 }}>Username: <b dir="ltr" style={{ fontFamily: 'monospace' }}>{client.username || '—'}</b></div>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 4 }}>{[client.contact_no, client.telephone].filter(Boolean).join(' / ') || '—'}</div>
           <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: 2 }}>{client.contact_person || ''}</div>
         </div>
