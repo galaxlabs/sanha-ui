@@ -1250,6 +1250,26 @@ export async function saveQueryTypeRules(queryType, documents, guidance) {
   return (await call('sanha.api.query_guidance.save_rules', { query_type: queryType, documents, guidance })).message;
 }
 
+/* ── Client-level AI check of the client's own documents ── */
+export async function clientCheckLatest(query) {
+  const res = await request('GET', `/api/method/sanha.api.client_check.latest?query=${encodeURIComponent(query)}`, null, { cache: false });
+  return res.message;
+}
+
+export async function clientCheckStart(query, force = false) {
+  return (await call('sanha.api.client_check.start', { query, force: force ? 1 : 0 })).message;
+}
+
+export async function clientCheckStatus(token) {
+  const res = await request('GET', `/api/method/sanha.api.client_check.status?token=${encodeURIComponent(token)}`, null, { cache: false });
+  return res.message;
+}
+
+export async function clientCheckEmail(query, recipient) {
+  const res = await request('GET', `/api/method/sanha.api.client_check.draft_email?query=${encodeURIComponent(query)}&recipient=${encodeURIComponent(recipient)}`, null, { cache: false });
+  return res.message;
+}
+
 export async function bulkImportCreate(filename, data, client, skipExisting) {
   return (await call('sanha.api.bulk_import.create', { filename, data, client: client || null, skip_existing: skipExisting ? 1 : 0 })).message;
 }

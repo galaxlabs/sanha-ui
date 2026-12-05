@@ -20,6 +20,7 @@ import TeamComments from '../components/UI/TeamComments';
 import PrecheckDialog from '../components/UI/PrecheckDialog';
 import QueryAssistant from '../components/UI/QueryAssistant';
 import QueryChecklist from '../components/UI/QueryChecklist';
+import ClientAICheck from '../components/UI/ClientAICheck';
 
 const editableSignature = doc => JSON.stringify({ fields: ['raw_material', 'query_types', 'supplier', 'supplier_contact', 'manufacturer', 'manufacturer_contact', 'client_name'].map(field => doc[field] || ''), documents: (doc.documents || []).map(row => [row.name || '', row.documents || '', row.issue_date || '', row.expiry_date || '', row.attachment || '']) });
 const childStamp = doc => `${(doc.documents || []).length}:${(doc.documents || []).map(row => String(row.modified || '')).sort().at(-1) || ''}`;
@@ -677,7 +678,8 @@ export default function QueryForm() {
               </SelectField>
               {errors.query_types && <div className="form-error">{errors.query_types}</div>}
             </div>
-            <div className="form-group">
+            {/* Clients do not see this box; their account is still recorded on the query by the server. */}
+            {!isClient && <div className="form-group">
               <label className="form-label">Client</label>
               <input
                 className="form-control"
@@ -686,7 +688,7 @@ export default function QueryForm() {
                 disabled
                 style={{ background: '#f8fafc', color: '#64748b', cursor: 'default' }}
               />
-            </div>
+            </div>}
           </div>
         </div>
 
@@ -735,7 +737,9 @@ export default function QueryForm() {
         </div>
 
         {/* What this Query Type needs and what is still missing (while the client can still change the query). */}
-        {(canEdit || canAppendDocuments) && <QueryChecklist doc={doc} />}
+        {(canEdit || canAppendDocuments) && <QueryChecklist doc={doc} onUseName={canEdit ? (field, value) => set(field, value) : null} />}
+        {/* Client-level AI reading of the client's own documents (never staff notes or halal opinions). */}
+        {!isNew && doc.name && isClient && <ClientAICheck key={`${doc.name}:${doc.modified}`} doc={doc} />}
 
         {/* Section 4: Documents */}
         <div className="card mb-4">
@@ -829,11 +833,11 @@ export default function QueryForm() {
                 <div className="text-xs text-gray mb-1">Last modified</div>
                 <div className="text-sm font-semibold">{doc.modified ? new Date(doc.modified).toLocaleString() : '—'}</div>
               </div>
-              {doc.client_name && <div>
+              {doc.client_name && !isClient && <div>
                 <div className="text-xs text-gray mb-1">Client</div>
                 <div className="text-sm font-semibold">{doc.client_name}</div>
               </div>}
-              {doc.client_code && <div>
+              {doc.client_code && !isClient && <div>
                 <div className="text-xs text-gray mb-1">Client Code</div>
                 <div className="text-sm font-semibold">{doc.client_code}</div>
               </div>}

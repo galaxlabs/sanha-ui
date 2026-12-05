@@ -10,7 +10,7 @@ const LOOK = {
 
 /* Live checklist for the Query on screen: documents its Query Type needs, what is missing, expiry problems.
    Rule-based (set by SANHA in Settings > Query Types), so it is free and never gives a halal opinion. */
-export default function QueryChecklist({ doc }) {
+export default function QueryChecklist({ doc, onUseName = null }) {
   const [result, setResult] = useState(null);
   const values = {
     query_types: doc.query_types || '', raw_material: doc.raw_material || '', manufacturer: doc.manufacturer || '',
@@ -41,6 +41,10 @@ export default function QueryChecklist({ doc }) {
     {result.items.length > 0 && <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'grid', gap: 4 }}>
       {result.items.map((item, index) => { const { icon: Icon, color } = LOOK[item.kind] || LOOK.info; return <li key={index} className="text-sm" style={{ display: 'flex', gap: 6, alignItems: 'flex-start', color }}><Icon size={14} style={{ flex: 'none', marginTop: 3 }} /> <span>{item.text}</span></li>; })}
     </ul>}
+    {onUseName && (result.names || []).filter(n => n.suggestion).map(n => <div key={n.field} className="text-sm" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+      <button type="button" className="btn btn-outline btn-sm" onClick={() => onUseName(n.field, n.suggestion)}>Use “{n.suggestion}”</button>
+      <span className="text-gray">as the {n.field === 'raw_material' ? 'raw material' : n.field} name</span>
+    </div>)}
     {result.ready && result.items.length === 0 && <p className="text-sm" style={{ margin: 0, color: '#15803d' }}><CheckCircle2 size={14} /> Everything needed is in place.</p>}
   </section>;
 }
