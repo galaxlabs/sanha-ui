@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Search, Send, Smile, AtSign, X, ShieldCheck, History, FileText, Bell } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Search, Send, Smile, AtSign, X, ShieldCheck, History, FileText, Bell, Check, CheckCheck } from 'lucide-react';
 
 // System notices (copies of automated emails) arrive in this read-only conversation.
 const SYSTEM = '__system__';
@@ -20,11 +20,22 @@ const EMOJIS = {
 const initials = name => (name || '?').split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 // WhatsApp-style ticks for messages I sent: one grey tick sent, two grey delivered, two blue read.
 const receiptState = row => {
-  if (row.read_at) return { mark: '✓✓', label: 'پڑھ لیا', color: '#2563eb' };
-  if (row.delivered_at) return { mark: '✓✓', label: 'وصول ہو گیا', color: '#64748b' };
-  return { mark: '✓', label: 'بھیج دیا گیا', color: '#64748b' };
+  if (row.read_at) return { double: true, label: 'پڑھ لیا', color: '#0ea5e9' };
+  if (row.delivered_at) return { double: true, label: 'وصول ہو گیا', color: '#8696a0' };
+  return { double: false, label: 'بھیج دیا گیا', color: '#8696a0' };
 };
 const time = value => new Date(value.replace(' ', 'T')).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+// Conversation list time, as in WhatsApp: today -> time, yesterday -> "Yesterday", older -> date.
+const listTime = value => {
+  const then = new Date(String(value).replace(' ', 'T'));
+  if (Number.isNaN(then.getTime())) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const day = new Date(then); day.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - day) / 86400000);
+  if (diff === 0) return then.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  if (diff === 1) return 'Yesterday';
+  return then.toLocaleDateString();
+};
 // "How long ago" label, e.g. "ابھی", "5 منٹ پہلے", "2 گھنٹے پہلے", "3 دن پہلے"; older items show the date.
 const timeAgo = value => {
   const then = new Date(String(value).replace(' ', 'T')).getTime();
@@ -158,7 +169,16 @@ const visible = contacts.filter(item => (listFilter === 'all' || (listFilter ===
         <div role="group" aria-label="Filter conversations" style={{ display: 'flex', gap: 6, padding: '0 12px 8px', flexWrap: 'wrap' }}>{[['all', 'سارے'], ['unread', 'نہ پڑھے ہوئے'], ['recent', 'نئے (24 گھنٹے)']].map(([value, text]) => <button key={value} type="button" className={`btn btn-sm ${listFilter === value ? 'btn-primary' : 'btn-outline'}`} aria-pressed={listFilter === value} onClick={() => setListFilter(value)}>{text}</button>)}</div>
         <div className="messenger-search"><Search size={16} /><input aria-label="Search available members" placeholder="Search members" value={search} onChange={e => setSearch(e.target.value)} /></div>
         <SelectField aria-label="Filter members by department" className="messenger-department" value={department} onChange={e => setDepartment(e.target.value)}><option value="">All departments</option>{departments.map(value => <option key={value} value={value}>{roleTitle(value)}</option>)}</SelectField>
-        <div className="messenger-member-list">{visible.length === 0 && <p className="messenger-muted">No available members match.</p>}{visible.map(item => <button type="button" disabled={sending} className={`messenger-member ${contact === item.name ? 'is-selected' : ''}`} key={item.name} onClick={() => { setContact(item.name); setError(''); }}><span className="messenger-avatar" style={item.name === SYSTEM ? { background: 'var(--brand-600, #2c9f98)', color: '#fff' } : undefined}>{item.name === SYSTEM ? <Bell size={18} /> : initials(item.full_name || item.name)}</span>{item.unread > 0 && <span aria-label={`${item.unread} unread`} style={{ marginInlineStart: 'auto', background: '#dc2626', color: '#fff', borderRadius: 999, minWidth: 20, height: 20, padding: '0 6px', fontSize: 11, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{item.unread > 99 ? '99+' : item.unread}</span>}<span className="messenger-member-text"><strong>{item.full_name || item.name}</strong><small>{item.name === SYSTEM ? 'سسٹم کی اطلاعات (ای میل کی نقل)' : item.departments.map(roleTitle).join(' · ')}</small><small aria-label="message count">{item.total_messages || 0} پیغامات</small></span></button>)}</div>
+        <div className="messenger-member-list">{visible.length === 0 && <p className="messenger-muted">No available members match.</p>}{[...visible].sort((a, b) => (a.name === SYSTEM ? -1 : b.name === SYSTEM ? 1 : String(b.last_at || '').localeCompare(String(a.last_at || '')))).map(item => <button type="button" disabled={sending} className={`messenger-member ${contact === item.name ? 'is-selected' : ''}`} key={item.name} onClick={() => { setContact(item.name); setError(''); }}>
+          <span className="messenger-avatar" style={item.name === SYSTEM ? { background: 'var(--brand-600, #2c9f98)', color: '#fff' } : undefined}>{item.name === SYSTEM ? <Bell size={18} /> : initials(item.full_name || item.name)}</span>
+          <span className="messenger-member-text">
+            <span className="messenger-member-row"><strong>{item.full_name || item.name}</strong>{item.last_at && <small className={item.unread > 0 ? 'is-unread' : ''} dir="ltr">{listTime(item.last_at)}</small>}</span>
+            <span className="messenger-member-row">
+              <small className="messenger-preview" dir="auto">{item.name === SYSTEM ? 'سسٹم کی اطلاعات (ای میل کی نقل)' : item.last_message ? <>{item.last_mine && <CheckCheck size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 3, color: '#8696a0' }} />}{item.last_message}</> : item.departments.map(roleTitle).join(' · ')}</small>
+              {item.unread > 0 && <span className="messenger-unread" aria-label={`${item.unread} unread`}>{item.unread > 99 ? '99+' : item.unread}</span>}
+            </span>
+          </span>
+        </button>)}</div>
         <footer className="messenger-list-footer">karachi@sanha.org.pk</footer>
       </aside>
       <section className="messenger-chat" aria-label="Conversation">
@@ -170,7 +190,7 @@ const visible = contacts.filter(item => (listFilter === 'all' || (listFilter ===
             {loading ? <p className="messenger-muted">Loading messages…</p> : visibleRows.length === 0 ? <p className="messenger-muted">No messages yet. Say hello 👋</p> : visibleRows.map((row, index) => {
               const date = row.creation.split(' ')[0];
               const previousDate = visibleRows[index - 1]?.creation.split(' ')[0];
-              return <div key={row.name}>{date !== previousDate && <div className="messenger-date">{date}</div>}<article className={`messenger-bubble ${row.sender === user.name && !row.is_comment ? 'messenger-bubble--sent' : ''}`}>{row.is_comment && <small style={{ display: 'block', fontWeight: 600, color: 'var(--brand-700)', marginBottom: 4 }}>ٹیم کا کمنٹ{row.query_reference ? ` · ${row.query_reference}` : ''}</small>}<p dir="auto">{row.message}</p>{row.query_reference && <><Link className="messenger-query" to={`/queries/${encodeURIComponent(row.query_reference)}`}><AtSign size={13} /> {row.query_reference}</Link>{contact !== SYSTEM && <button type="button" className="messenger-icon" title="Query Timeline" onClick={() => setTimeline({ query: row.query_reference })}><History size={14} /> Timeline</button>}</>}<time title={time(row.creation)}>{timeAgo(row.creation)} · {time(row.creation)}{row.sender === user.name && !row.is_comment && (() => { const receipt = receiptState(row); return <span title={receipt.label} aria-label={receipt.label} style={{ marginInlineStart: 6, color: receipt.color, letterSpacing: '-2px' }}>{receipt.mark}</span>; })()}</time></article></div>;
+              return <div key={row.name}>{date !== previousDate && <div className="messenger-date">{date}</div>}<article className={`messenger-bubble ${row.sender === user.name && !row.is_comment ? 'messenger-bubble--sent' : ''}`}>{row.is_comment && <small style={{ display: 'block', fontWeight: 600, color: 'var(--brand-700)', marginBottom: 4 }}>ٹیم کا کمنٹ{row.query_reference ? ` · ${row.query_reference}` : ''}</small>}<p dir="auto">{row.message}</p>{row.query_reference && <><Link className="messenger-query" to={`/queries/${encodeURIComponent(row.query_reference)}`}><AtSign size={13} /> {row.query_reference}</Link>{contact !== SYSTEM && <button type="button" className="messenger-icon" title="Query Timeline" onClick={() => setTimeline({ query: row.query_reference })}><History size={14} /> Timeline</button>}</>}<time className="messenger-time" dir="ltr" title={`${timeAgo(row.creation)} · ${time(row.creation)}`}>{time(row.creation)}{row.sender === user.name && !row.is_comment && (() => { const receipt = receiptState(row); const Tick = receipt.double ? CheckCheck : Check; return <Tick size={16} strokeWidth={2.5} className="messenger-tick" style={{ color: receipt.color }} aria-label={receipt.label} />; })()}</time></article></div>;
             })}<div ref={bottom} />
           </div>
           {contact === SYSTEM ? <div className="messenger-note">یہ سسٹم کی خودکار اطلاعات ہیں (جو ای میل سے بھی گئیں)۔ ان کا جواب یہاں نہیں دیا جا سکتا؛ سوال کے لیے متعلقہ ٹیم سے بات کریں۔</div> : <form className="messenger-compose" onSubmit={send}>

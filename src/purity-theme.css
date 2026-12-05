@@ -83,6 +83,44 @@ body { font-family: Calibri, Carlito, "Segoe UI", Arial, sans-serif; }
 [data-theme="dark"] .messenger-bubble time { color: #b3cec6; }
 [data-theme="dark"] .messenger-date { background: #24343d; color: #cbd5e0; }
 [data-theme="dark"] .messenger-query { color: #81e6d9; }
+/* Chat look as in Kitab Bazaar / WhatsApp: beige wall, green sent bubbles with a corner tail, coloured header, pill composer. */
+.messenger-chat { background-color: #efeae2; background-image: radial-gradient(#d6cfc4 1px, transparent 1px); background-size: 20px 20px; }
+.messenger-chat-header { background: #1f6f6b; color: #fff; border-bottom: 0; min-height: 64px; padding: 10px 16px; }
+.messenger-chat-header strong { color: #fff; }
+.messenger-chat-header small { color: #ffffffbf; }
+.messenger-chat-header .messenger-icon { color: #fff; }
+.messenger-chat-header .messenger-icon:hover { background: #ffffff26; }
+.messenger-chat-header .messenger-avatar { background: #ffffff33; color: #fff; }
+.messenger-history { padding: 16px 24px; }
+.messenger-bubble { position: relative; margin: 3px 0; padding: 6px 10px 4px; border-radius: 0 10px 10px 10px; box-shadow: 0 1px 0.5px #0b141a21; }
+.messenger-bubble--sent { border-radius: 10px 0 10px 10px; background: #d9fdd3; margin-left: auto; }
+.messenger-bubble::before { content: ""; position: absolute; top: 0; left: -7px; border-top: 0 solid transparent; border-right: 8px solid #fff; border-bottom: 10px solid transparent; }
+.messenger-bubble--sent::before { left: auto; right: -7px; border-right: 0; border-left: 8px solid #d9fdd3; }
+.messenger-bubble p { font-size: 14.2px; line-height: 1.45; }
+.messenger-time, .messenger-bubble time.messenger-time { display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-size: 11px; color: #667781; margin-top: 2px; line-height: 1; }
+.messenger-tick { flex: none; display: inline-block; }
+.messenger-date { background: #ffffffe6; color: #54656f; border-radius: 8px; box-shadow: 0 1px 0.5px #0b141a1a; text-transform: none; }
+.messenger-compose { background: #f0f2f5; border-top: 0; padding: 8px 12px; }
+.messenger-compose-row { align-items: center; gap: 4px; }
+.messenger-compose textarea { resize: none; border: 0; border-radius: 22px; background: #fff; padding: 10px 16px; min-height: 42px; line-height: 1.4; }
+.messenger-compose .messenger-icon { color: #54656f; border-radius: 50%; }
+.messenger-send { background: #1f6f6b; height: 42px; width: 42px; }
+.messenger-member { padding: 10px 14px; gap: 12px; border-bottom: 1px solid #f0f2f5; }
+.messenger-member.is-selected { background: #f0f2f5; box-shadow: none; }
+.messenger-member-text { flex: 1; display: grid; gap: 2px; }
+.messenger-member-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.messenger-member-row strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.messenger-member-row small { margin-top: 0; flex: none; }
+.messenger-member-row small.is-unread { color: #25d366; font-weight: 600; }
+.messenger .messenger-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: #667781; }
+.messenger-unread { flex: none; background: #25d366; color: #fff; border-radius: 999px; min-width: 20px; height: 20px; padding: 0 6px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; }
+.messenger-avatar { width: 46px; height: 46px; }
+[data-theme="dark"] .messenger-chat { background-color: #0b141a; background-image: none; }
+[data-theme="dark"] .messenger-bubble::before { border-right-color: #24343d; }
+[data-theme="dark"] .messenger-bubble--sent::before { border-left-color: #164f45; }
+[data-theme="dark"] .messenger-compose { background: #1f2c34; }
+[data-theme="dark"] .messenger-compose textarea { background: #2a3942; color: #e9edef; }
+[data-theme="dark"] .messenger-member.is-selected { background: #2a3942; }
 @media(max-width: 760px) {
   .messenger { grid-template-columns: minmax(0,1fr); height: calc(100dvh - 180px); }
   .messenger-chat { display: none; }
