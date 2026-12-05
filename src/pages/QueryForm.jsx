@@ -19,6 +19,7 @@ import DraftMessage from '../components/UI/DraftMessage';
 import TeamComments from '../components/UI/TeamComments';
 import PrecheckDialog from '../components/UI/PrecheckDialog';
 import QueryAssistant from '../components/UI/QueryAssistant';
+import QueryChecklist from '../components/UI/QueryChecklist';
 
 const editableSignature = doc => JSON.stringify({ fields: ['raw_material', 'query_types', 'supplier', 'supplier_contact', 'manufacturer', 'manufacturer_contact', 'client_name'].map(field => doc[field] || ''), documents: (doc.documents || []).map(row => [row.name || '', row.documents || '', row.issue_date || '', row.expiry_date || '', row.attachment || '']) });
 const childStamp = doc => `${(doc.documents || []).length}:${(doc.documents || []).map(row => String(row.modified || '')).sort().at(-1) || ''}`;
@@ -732,6 +733,9 @@ export default function QueryForm() {
             </div>
           </div>
         </div>
+
+        {/* What this Query Type needs and what is still missing (while the client can still change the query). */}
+        {(canEdit || canAppendDocuments) && <QueryChecklist doc={doc} />}
 
         {/* Section 4: Documents */}
         <div className="card mb-4">

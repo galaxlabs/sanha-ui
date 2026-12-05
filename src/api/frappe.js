@@ -1231,6 +1231,25 @@ export async function bulkImportPreview(filename, data, client) {
   return (await call('sanha.api.bulk_import.preview', { filename, data, client: client || null })).message;
 }
 
+/* ── Query checklist: documents each Query Type needs ── */
+export async function checkQueryGuidance(values) {
+  return (await call('sanha.api.query_guidance.check', { values })).message;
+}
+
+export async function getQueryTypeRules(queryType) {
+  const res = await request('GET', `/api/method/sanha.api.query_guidance.rules?query_type=${encodeURIComponent(queryType)}`, null, { cache: false });
+  return res.message;
+}
+
+export async function suggestQueryTypeDocuments(queryType) {
+  const res = await request('GET', `/api/method/sanha.api.query_guidance.suggest?query_type=${encodeURIComponent(queryType)}`, null, { cache: false });
+  return res.message;
+}
+
+export async function saveQueryTypeRules(queryType, documents, guidance) {
+  return (await call('sanha.api.query_guidance.save_rules', { query_type: queryType, documents, guidance })).message;
+}
+
 export async function bulkImportCreate(filename, data, client, skipExisting) {
   return (await call('sanha.api.bulk_import.create', { filename, data, client: client || null, skip_existing: skipExisting ? 1 : 0 })).message;
 }

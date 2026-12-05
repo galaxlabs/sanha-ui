@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Plus, Edit3, Trash2 } from 'lucide-react';
+import { Plus, Edit3, Trash2, FileCheck } from 'lucide-react';
+import QueryTypeRules from '../components/UI/QueryTypeRules';
 import { useToast } from '../contexts/ToastContext';
 import { useAuth } from '../contexts/AuthContext';
 import * as frappe from '../api/frappe';
@@ -14,6 +15,7 @@ export default function QueryTypes() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ query_type_name: '', description: '' });
   const [saving, setSaving] = useState(false);
+  const [rulesFor, setRulesFor] = useState('');
 
   const load = () => {
     setLoading(true);
@@ -79,6 +81,8 @@ export default function QueryTypes() {
         </div>
       )}
 
+      {rulesFor && <QueryTypeRules key={rulesFor} queryType={rulesFor} onClose={() => setRulesFor('')} />}
+
       {types.length === 0 ? (
         <EmptyState icon={null} title="No query types" description="Add query types to get started." />
       ) : (
@@ -96,6 +100,7 @@ export default function QueryTypes() {
                     {isAdmin() && (
                       <td>
                         <div className="flex gap-2">
+                          <button className="btn btn-outline btn-sm" onClick={() => setRulesFor(t.name)}><FileCheck size={13} /> Documents</button>
                           <button className="btn btn-outline btn-sm btn-icon" onClick={() => { setEditing(t); setForm({ query_type_name: t.query_type_name || '', description: t.description || '' }); setShowForm(true); }}><Edit3 size={13} /></button>
                           <button className="btn btn-danger btn-sm btn-icon" onClick={() => handleDelete(t.name)}><Trash2 size={13} /></button>
                         </div>
