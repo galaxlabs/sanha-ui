@@ -25,7 +25,8 @@ I can help you with:
 
 Try clicking one of the suggestions below or type your own question!` },
   ]);
-  const [input, setInput] = useState('');
+  // A question passed in the link (e.g. "Ask AI about this query") is placed in the box, ready to send.
+  const [input, setInput] = useState(() => new URLSearchParams(window.location.search).get('ask') || '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const bottomRef = useRef(null);

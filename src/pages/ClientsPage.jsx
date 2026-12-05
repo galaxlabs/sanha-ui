@@ -123,7 +123,7 @@ function ClientFormModal({ initial, onSave, onClose }) {
       } else {
         saved = await frappe.createClient(form);
       }
-      success(initial?.name ? 'Client updated' : 'کلائنٹ اور اس کا یوزر بن گیا؛ اب نیچے پاس ورڈ سیٹ کریں');
+      success(initial?.name ? 'Client updated' : `کلائنٹ اور اس کا یوزر بن گیا۔ یوزر نیم: ${String(form.email || '').trim().toLowerCase()} — اب نیچے پاس ورڈ سیٹ کریں`);
       onSave(saved);
     } catch (e) {
       showError(e.message);

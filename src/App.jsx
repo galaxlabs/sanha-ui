@@ -32,6 +32,7 @@ import EmailHub from './pages/EmailHub';
 import SettingsHub from './pages/SettingsHub';
 import KnowledgeHub from './pages/KnowledgeHub';
 import MessagesHub from './pages/MessagesHub';
+import BulkImport from './pages/BulkImport';
 import PortalTemplates from './pages/PortalTemplates';
 import MaterialMemory from './pages/MaterialMemory';
 import Chat from './pages/Chat';
@@ -92,6 +93,8 @@ function AppRoutes() {
           <AppLayout><QueryForm /></AppLayout>
         </ProtectedRoute>
       } />
+
+      <Route path="/queries/import" element={<ProtectedRoute allowedRoles={['Client', 'Admin', 'System Manager']}><AppLayout><BulkImport /></AppLayout></ProtectedRoute>} />
 
       <Route path="/queries/print-bulk" element={
         <ProtectedRoute>

@@ -50,7 +50,14 @@ export default function ClientAccount({ client }) {
     </div>
 
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 6 }}>
-      {Object.entries(CHECKS).map(([key, label]) => <div key={key} className="text-sm" style={{ color: state.checks[key] ? '#15803d' : '#c53030' }}>{state.checks[key] ? '✓' : '✗'} {label}</div>)}
+      {state.username && <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '10px 12px', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 8 }}>
+      <span className="text-sm">یوزر نیم (لاگ ان) / Username:</span>
+      <strong dir="ltr" style={{ fontFamily: 'monospace', fontSize: 15 }}>{state.username}</strong>
+      <button type="button" className="btn btn-outline btn-sm" onClick={() => navigator.clipboard?.writeText(state.username).then(() => setMessage('یوزر نیم کاپی ہو گیا۔'))}>Copy</button>
+      {state.short_username && state.short_username !== state.username && <span className="text-sm text-gray" dir="ltr">(short: {state.short_username})</span>}
+    </div>}
+
+    {Object.entries(CHECKS).map(([key, label]) => <div key={key} className="text-sm" style={{ color: state.checks[key] ? '#15803d' : '#c53030' }}>{state.checks[key] ? '✓' : '✗'} {label}</div>)}
     </div>
     {state.user && <p className="text-sm text-gray" style={{ margin: 0 }}>پاس ورڈ آخری بار: {state.user.password_set_on || '—'} · آخری لاگ ان: {state.user.last_login ? String(state.user.last_login).slice(0, 16) : '—'}</p>}
     {missing.filter(k => k !== 'password_set').length > 0 && <div>

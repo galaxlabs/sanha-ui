@@ -5,7 +5,7 @@ import {
   Settings, LogOut, Shield, Star, Package, BarChart2,
   CheckCircle, XCircle, AlertTriangle, Clock, Search,
   ChevronDown, ChevronRight, Layers, PieChart, List,
-  MessageSquare, PanelLeftClose, PanelLeft, BookOpen, ShieldCheck, Mail,
+  MessageSquare, PanelLeftClose, PanelLeft, BookOpen, ShieldCheck, Mail, Upload, Bot,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { getPortalLogoUrl, getUnreadSummary } from '../../api/frappe';
@@ -27,6 +27,7 @@ const NAV_GROUPS = {
     { label: 'Dashboard',      icon: LayoutDashboard, to: '/dashboard' },
     { label: 'All Queries',    icon: FileText,         to: '/queries' },
     { label: 'Clients',        icon: Users,            to: '/clients' },
+    { label: 'Bulk Import',    icon: Upload,           to: '/queries/import' },
     { label: 'Knowledge & References', icon: BookOpen, to: '/knowledge' },
     { label: 'Reports',        icon: BarChart2,        to: '/reports', children: REPORT_CHILDREN },
     { label: 'Messages',       icon: MessageSquare,    to: '/messages' },
@@ -53,6 +54,7 @@ const NAV_GROUPS = {
     { label: 'Dashboard',     icon: LayoutDashboard, to: '/dashboard' },
     { label: 'My Queries',    icon: FileText,  to: '/queries' },
     { label: 'Create Query',  icon: Star,      to: '/queries/new' },
+    { label: 'Bulk Import',   icon: Upload,    to: '/queries/import' },
      { label: 'Reports',       icon: BarChart2, to: '/reports', children: [
         { label: 'All Queries',  to: '/reports#all' },
         { label: 'By State',     to: '/reports#byState' },
@@ -113,7 +115,8 @@ export default function Sidebar({ collapsed, onClose }) {
   ] : [];
   // Reference page (includes learning and video links) is shown to everyone; clients only see Authoritative, published sources.
   const referenceLinks = [{ label: 'Knowledge & References', icon: BookOpen, to: '/knowledge' }];
-  const assistantLinks = []; // the AI assistant is a tab inside Messages
+  // The AI assistant is a tab inside Messages; this link opens that tab directly so everyone can find it.
+  const assistantLinks = [{ label: 'AI Assistant', icon: Bot, to: '/messages?tab=assistant' }];
   const adminKnowledgeLinks = [];
   const adminMasterLinks = group === 'Admin' ? [
   ] : [];
@@ -246,7 +249,13 @@ export default function Sidebar({ collapsed, onClose }) {
               key={link.to}
               to={link.to}
               title={sidebarCollapsed ? link.label : undefined}
-              className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
+              className={({ isActive }) => {
+                // A link with ?query is active only on that exact query; the plain link yields to it.
+                const [path, search] = link.to.split('?');
+                const exact = other => { const [p, s] = other.to.split('?'); return s && location.pathname === p && location.search === `?${s}`; };
+                const active = search ? exact(link) : isActive && !sidebarLinks.some(other => other.to.startsWith(`${path}?`) && exact(other));
+                return `nav-item${active ? ' active' : ''}`;
+              }}
               style={{ justifyContent: sidebarCollapsed ? 'center' : 'flex-start' }}
             >
               <link.icon size={18} />

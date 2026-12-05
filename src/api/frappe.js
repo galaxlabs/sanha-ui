@@ -1211,3 +1211,26 @@ export async function getAgentUsage() {
   const res = await request('GET', '/api/method/sanha.api.ai_providers.agent_usage', null, { cache: false });
   return res.message;
 }
+
+/* ── Bulk import of Queries from Excel/CSV ── */
+// Downloads the import template (xlsx or csv) and saves it in the browser.
+export async function downloadBulkTemplate(fmt = 'xlsx') {
+  const res = await fetch(`${BASE}/api/method/sanha.api.bulk_import.template?fmt=${encodeURIComponent(fmt)}`, { headers: authHeaders(), credentials: 'include', mode: 'cors' });
+  if (!res.ok) throw new Error(frappeErrorMessage(await res.json().catch(() => ({})), res.status));
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `SANHA-bulk-query-template.${fmt === 'csv' ? 'csv' : 'xlsx'}`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function bulkImportPreview(filename, data, client) {
+  return (await call('sanha.api.bulk_import.preview', { filename, data, client: client || null })).message;
+}
+
+export async function bulkImportCreate(filename, data, client, skipExisting) {
+  return (await call('sanha.api.bulk_import.create', { filename, data, client: client || null, skip_existing: skipExisting ? 1 : 0 })).message;
+}
