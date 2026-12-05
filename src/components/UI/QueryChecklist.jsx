@@ -43,7 +43,7 @@ export default function QueryChecklist({ doc, onUseName = null }) {
     </ul>}
     {onUseName && (result.names || []).filter(n => n.suggestion).map(n => <div key={n.field} className="text-sm" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
       <button type="button" className="btn btn-outline btn-sm" onClick={() => onUseName(n.field, n.suggestion)}>Use “{n.suggestion}”</button>
-      <span className="text-gray">as the {{ raw_material: 'raw material name', manufacturer: 'manufacturer name', supplier: 'supplier name', manufacturer_contact: 'manufacturer email', supplier_contact: 'supplier email' }[n.field] || n.field}</span>
+      <span className="text-gray">as the {{ raw_material: 'raw material name', manufacturer: 'manufacturer name', supplier: 'supplier name', manufacturer_contact: 'manufacturer email / phone', supplier_contact: 'supplier email / phone' }[n.field] || n.field}</span>
     </div>)}
     {result.ready && result.items.length === 0 && <p className="text-sm" style={{ margin: 0, color: '#15803d' }}><CheckCircle2 size={14} /> Everything needed is in place.</p>}
   </section>;

@@ -680,8 +680,8 @@ export default function QueryForm() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Supplier Email</label>
-              <input className="form-control" type="email" value={doc.supplier_contact || ''} onChange={e => set('supplier_contact', e.target.value)} placeholder="supplier@company.com" disabled={!canEdit} />
+              <label className="form-label">Supplier Email / Phone</label>
+              <input className="form-control" type="text" value={doc.supplier_contact || ''} onChange={e => set('supplier_contact', e.target.value)} placeholder="supplier@company.com or +92 21 1234567" disabled={!canEdit} />
             </div>
           </div>
         </div>
@@ -702,8 +702,8 @@ export default function QueryForm() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Manufacturer Email</label>
-              <input className="form-control" type="email" value={doc.manufacturer_contact || ''} onChange={e => set('manufacturer_contact', e.target.value)} placeholder="mfr@company.com" disabled={!canEdit} />
+              <label className="form-label">Manufacturer Email / Phone</label>
+              <input className="form-control" type="text" value={doc.manufacturer_contact || ''} onChange={e => set('manufacturer_contact', e.target.value)} placeholder="mfr@company.com or +92 21 1234567" disabled={!canEdit} />
             </div>
           </div>
         </div>
