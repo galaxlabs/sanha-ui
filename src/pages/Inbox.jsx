@@ -174,7 +174,7 @@ const visible = contacts.filter(item => (listFilter === 'all' || (listFilter ===
           <span className="messenger-member-text">
             <span className="messenger-member-row"><strong>{item.full_name || item.name}</strong>{item.last_at && <small className={item.unread > 0 ? 'is-unread' : ''} dir="ltr">{listTime(item.last_at)}</small>}</span>
             <span className="messenger-member-row">
-              <small className="messenger-preview" dir="auto">{item.name === SYSTEM ? 'سسٹم کی اطلاعات (ای میل کی نقل)' : item.last_message ? <>{item.last_mine && <CheckCheck size={14} style={{ verticalAlign: '-2px', marginInlineEnd: 3, color: '#8696a0' }} />}{item.last_message}</> : item.departments.map(roleTitle).join(' · ')}</small>
+              <small className="messenger-preview" dir="auto">{item.name === SYSTEM ? 'سسٹم کی اطلاعات (ای میل کی نقل)' : item.last_message ? <>{item.last_mine && (() => { const receipt = receiptState({ read_at: item.last_read, delivered_at: item.last_delivered }); const Tick = receipt.double ? CheckCheck : Check; return <Tick size={15} strokeWidth={2.5} aria-label={receipt.label} style={{ verticalAlign: '-3px', marginInlineEnd: 3, color: receipt.color }} />; })()}{item.last_message}</> : item.departments.map(roleTitle).join(' · ')}</small>
               {item.unread > 0 && <span className="messenger-unread" aria-label={`${item.unread} unread`}>{item.unread > 99 ? '99+' : item.unread}</span>}
             </span>
           </span>
